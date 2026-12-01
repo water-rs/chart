@@ -44,6 +44,7 @@ default = []
 waterui-accessibility = { version = "0.5.1", git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
 waterui-animation = { version = "0.5.1", git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
 waterui-core = { version = "0.5.1" }
+waterui-signal = { version = "0.5.1", git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
 waterui-graphics = { version = "0.5.1", default-features = false }
 waterui-interaction = { version = "0.5.1", git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
 waterui-layout = { version = "0.5.1" }
@@ -84,6 +85,8 @@ waterui-assets-core = { git = "https://github.com/water-rs/waterui", branch = "c
 waterui-assets-macros = { git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
 waterui-assets-planner = { git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
 waterui-backend-core = { git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
+waterui-capture = { git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
+waterui-color = { git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
 waterui-controls = { git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
 waterui-core = { git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
 waterui-dylib = { git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
@@ -100,7 +103,10 @@ waterui-map = { git = "https://github.com/water-rs/waterui", branch = "core/extr
 waterui-media = { git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
 waterui-navigation = { git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
 waterui-preview-protocol = { git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
+waterui-resources = { git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
 waterui-shape = { git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
+waterui-signal = { git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
+waterui-structural-transition = { git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
 waterui-testing = { git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
 waterui-text = { git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
 waterui-url = { git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
@@ -117,11 +123,11 @@ waterui-webview = { git = "https://github.com/water-rs/waterui", branch = "core/
 nami = { git = "https://github.com/water-rs/nami", branch = "main" }
 nami-core = { git = "https://github.com/water-rs/nami", branch = "main" }
 nami-derive = { git = "https://github.com/water-rs/nami", branch = "main" }
-waterui-barcode = { git = "https://github.com/water-rs/barcode", branch = "main" }
-waterui-image = { git = "https://github.com/water-rs/image", branch = "main" }
+waterui-barcode = { git = "https://github.com/water-rs/barcode", branch = "sync/waterui-signal" }
+waterui-image = { git = "https://github.com/water-rs/image", branch = "sync/waterui-signal" }
 waterui-map-gpu = { git = "https://github.com/water-rs/map-gpu", branch = "sync/waterui-animation" }
 waterui-math = { git = "https://github.com/water-rs/math", branch = "main" }
-waterui-particle = { git = "https://github.com/water-rs/particle", branch = "main" }
+waterui-particle = { git = "https://github.com/water-rs/particle", branch = "sync/waterui-signal" }
 waterui-svg = { git = "https://github.com/water-rs/svg", branch = "main" }
 waterui-video-gpu = { git = "https://github.com/water-rs/video-gpu", branch = "sync/waterui-animation" }
 

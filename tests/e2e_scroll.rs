@@ -53,7 +53,7 @@ fn line_chart_horizontal_drag_updates_scroll_position_binding(ui: UiBuilder) {
     let start = 0.0_f32.clamp(bounds.min_x, bounds.max_x - visible_length);
     let expected = (start + horizontal_drag_domain_delta(visible_length, from.0, to.0))
         .clamp(bounds.min_x, bounds.max_x - visible_length);
-    let scroll_position = Binding::new(0.0);
+    let scroll_position = Binding::new(0.0_f32);
     let data_for_view = data;
     let scroll_for_view = scroll_position.clone();
 
@@ -102,7 +102,7 @@ fn line_chart_vertical_drag_updates_scroll_position_binding(ui: UiBuilder) {
     let to = (0.5, 0.25);
     let expected = (bounds.min_y + vertical_drag_domain_delta(visible_length, from.1, to.1))
         .clamp(bounds.min_y, bounds.max_y - visible_length);
-    let scroll_position = Binding::new(0.0);
+    let scroll_position = Binding::new(0.0_f32);
     let data_for_view = data;
     let scroll_for_view = scroll_position.clone();
 
@@ -158,8 +158,8 @@ fn line_chart_visible_domain_requires_scroll_position(ui: UiBuilder) {
 #[waterui::test(viewport = (320, 320))]
 fn line_chart_reactive_visible_domain_length_triggers_redraw(ui: UiBuilder) {
     let data = point_series();
-    let visible_length = Binding::new(8.0);
-    let x_position = Binding::new(0.0);
+    let visible_length = Binding::new(8.0_f32);
+    let x_position = Binding::new(0.0_f32);
     let data_for_view = data;
     let visible_length_for_view = visible_length.clone();
     let x_position_for_view = x_position.clone();
