@@ -123,13 +123,13 @@ waterui-webview = { git = "https://github.com/water-rs/waterui", branch = "main"
 nami = { git = "https://github.com/water-rs/nami", branch = "main" }
 nami-core = { git = "https://github.com/water-rs/nami", branch = "main" }
 nami-derive = { git = "https://github.com/water-rs/nami", branch = "main" }
-waterui-barcode = { git = "https://github.com/water-rs/barcode", branch = "sync/waterui-signal" }
-waterui-image = { git = "https://github.com/water-rs/image", branch = "sync/waterui-signal" }
+waterui-barcode = { git = "https://github.com/water-rs/barcode", branch = "main" }
+waterui-image = { git = "https://github.com/water-rs/image", branch = "main" }
 waterui-map-gpu = { git = "https://github.com/water-rs/map-gpu", branch = "main" }
 waterui-math = { git = "https://github.com/water-rs/math", branch = "main" }
 waterui-particle = { git = "https://github.com/water-rs/particle", branch = "main" }
 waterui-svg = { git = "https://github.com/water-rs/svg", branch = "main" }
-waterui-video-gpu = { git = "https://github.com/water-rs/video-gpu", branch = "sync/waterui-animation" }
+waterui-video-gpu = { git = "https://github.com/water-rs/video-gpu", branch = "main" }
 
 # The mounted test graph's backend pair from the sources the framework's
 # own patch table names: `hydrolysis` lives in-tree at `backends/hydrolysis`
@@ -138,7 +138,7 @@ waterui-video-gpu = { git = "https://github.com/water-rs/video-gpu", branch = "s
 # follows its `dev`, as the framework's does.
 hydrolysis = { git = "https://github.com/water-rs/waterui", branch = "main" }
 hydrolysis-style = { git = "https://github.com/water-rs/waterui", branch = "main" }
-hydrolysis-m3 = { git = "https://github.com/water-rs/hydrolysis-m3", branch = "sync/waterui-animation" }
+hydrolysis-m3 = { git = "https://github.com/water-rs/hydrolysis-m3", branch = "main" }
 
 # suiteki 0.1.1 on crates.io implements nami-core 0.3's `Signal`; suiteki's
 # `dev` implements 0.5's (water-rs/suiteki#29), the source the framework's own
