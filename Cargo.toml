@@ -78,6 +78,7 @@ xcb = { git = "https://github.com/rust-x-bindings/rust-xcb", rev = "ae3b2cd080e7
 # `waterui-core` beside the facade's own path dependencies gives two `View`
 # traits in one graph.
 waterui = { git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
+waterui-accessibility = { git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
 waterui-assets = { git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
 waterui-assets-core = { git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
 waterui-assets-macros = { git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
@@ -90,6 +91,7 @@ waterui-form = { git = "https://github.com/water-rs/waterui", branch = "core/ext
 waterui-graphics = { git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
 waterui-icon = { git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
 waterui-inspector-protocol = { git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
+waterui-interaction = { git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
 waterui-internal = { git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
 waterui-layout = { git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }
 waterui-locale = { git = "https://github.com/water-rs/waterui", branch = "core/extract-animation" }

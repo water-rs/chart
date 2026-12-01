@@ -58,8 +58,8 @@ fn assert_chart_semantic_flow<T, V, F>(
     V: View + 'static,
     F: Fn(Binding<Option<HitResult<T>>>, Binding<Option<HitResult<T>>>) -> V + 'static,
 {
-    let focused = Binding::container(None::<HitResult<T>>);
-    let selected = Binding::container(None::<HitResult<T>>);
+    let focused = Binding::new(None::<HitResult<T>>);
+    let selected = Binding::new(None::<HitResult<T>>);
     let focused_for_view = focused.clone();
     let selected_for_view = selected.clone();
 
@@ -157,7 +157,7 @@ fn line_chart_xctest_like_focus_and_selection_flow(ui: UiBuilder) {
             )
         },
         move |focused, selected| {
-            LineChart::new(Binding::container(data.clone()))
+            LineChart::new(Binding::new(data.clone()))
                 .chart_focus(&focused)
                 .chart_selection(&selected)
         },
@@ -192,9 +192,9 @@ fn line_chart_axes_reactive_updates_accessibility_labels_when_bounds_change(ui: 
         .next()
         .cloned()
         .expect("reactive axes test requires an updated-only tick label");
-    let chart_data = Binding::container(initial_data.clone());
+    let chart_data = Binding::new(initial_data.clone());
     let chart_data_for_view = chart_data;
-    let bounds = Binding::container(DataBounds::from_points(&initial_data));
+    let bounds = Binding::new(DataBounds::from_points(&initial_data));
     let bounds_for_view = bounds.clone();
 
     let mut app = ui.mount(move || {
@@ -251,7 +251,7 @@ fn bar_chart_xctest_like_focus_and_selection_flow(ui: UiBuilder) {
             )
         },
         move |focused, selected| {
-            BarChart::new(Binding::container(data.clone()))
+            BarChart::new(Binding::new(data.clone()))
                 .chart_focus(&focused)
                 .chart_selection(&selected)
         },
@@ -279,7 +279,7 @@ fn scatter_chart_xctest_like_focus_and_selection_flow(ui: UiBuilder) {
             )
         },
         move |focused, selected| {
-            ScatterChart::new(Binding::container(data.clone()))
+            ScatterChart::new(Binding::new(data.clone()))
                 .radius(6.0)
                 .chart_focus(&focused)
                 .chart_selection(&selected)
@@ -308,7 +308,7 @@ fn bubble_chart_xctest_like_focus_and_selection_flow(ui: UiBuilder) {
             )
         },
         move |focused, selected| {
-            BubbleChart::new(Binding::container(data.clone()))
+            BubbleChart::new(Binding::new(data.clone()))
                 .min_radius(4.0)
                 .max_radius(18.0)
                 .chart_focus(&focused)
@@ -344,7 +344,7 @@ fn candlestick_chart_xctest_like_focus_and_selection_flow(ui: UiBuilder) {
             )
         },
         move |focused, selected| {
-            CandlestickChart::new(Binding::container(data.clone()))
+            CandlestickChart::new(Binding::new(data.clone()))
                 .chart_focus(&focused)
                 .chart_selection(&selected)
         },
@@ -378,7 +378,7 @@ fn depth_chart_xctest_like_focus_and_selection_flow(ui: UiBuilder) {
             )
         },
         move |focused, selected| {
-            DepthChart::new(Binding::container(data.clone()))
+            DepthChart::new(Binding::new(data.clone()))
                 .chart_focus(&focused)
                 .chart_selection(&selected)
         },
@@ -411,7 +411,7 @@ fn area_chart_xctest_like_focus_and_selection_flow(ui: UiBuilder) {
             )
         },
         move |focused, selected| {
-            AreaChart::new(Binding::container(data.clone()))
+            AreaChart::new(Binding::new(data.clone()))
                 .chart_focus(&focused)
                 .chart_selection(&selected)
         },
@@ -439,7 +439,7 @@ fn pie_chart_xctest_like_focus_and_selection_flow(ui: UiBuilder) {
             )
         },
         move |focused, selected| {
-            PieChart::new(Binding::container(data.clone()))
+            PieChart::new(Binding::new(data.clone()))
                 .chart_focus(&focused)
                 .chart_selection(&selected)
         },

@@ -106,7 +106,7 @@ fn y_range_readout(selection: Binding<Option<RangeInclusive<f32>>>) -> impl View
 #[waterui::test(theme = hydrolysis_m3::Material3::defaults(), viewport = (320, 320))]
 fn line_chart_x_selection_updates_continuous_domain_value_on_tap(ui: UiBuilder) {
     let data = point_series();
-    let selection = Binding::container(None::<f32>);
+    let selection = Binding::new(None::<f32>);
     let data_for_view = data.clone();
     let selection_for_view = selection.clone();
     let index = 10;
@@ -115,7 +115,7 @@ fn line_chart_x_selection_updates_continuous_domain_value_on_tap(ui: UiBuilder) 
     let location = point_hit_location(&data, index);
 
     let mut app = ui.mount_offscreen(move || {
-        let chart = LineChart::new(Binding::container(data_for_view.clone()))
+        let chart = LineChart::new(Binding::new(data_for_view.clone()))
             .chart_x_selection(&selection_for_view);
         selection_shell(
             "line-x-value",
@@ -152,7 +152,7 @@ fn line_chart_x_selection_updates_continuous_domain_value_on_tap(ui: UiBuilder) 
 #[waterui::test(theme = hydrolysis_m3::Material3::defaults(), viewport = (320, 320))]
 fn line_chart_x_selection_range_tracks_drag_span(ui: UiBuilder) {
     let data = point_series();
-    let selection = Binding::container(None::<RangeInclusive<f32>>);
+    let selection = Binding::new(None::<RangeInclusive<f32>>);
     let data_for_view = data.clone();
     let selection_for_view = selection.clone();
     let from_index = 4;
@@ -164,7 +164,7 @@ fn line_chart_x_selection_range_tracks_drag_span(ui: UiBuilder) {
     let to = point_hit_location(&data, to_index);
 
     let mut app = ui.mount_offscreen(move || {
-        let chart = LineChart::new(Binding::container(data_for_view.clone()))
+        let chart = LineChart::new(Binding::new(data_for_view.clone()))
             .chart_x_selection_range(&selection_for_view);
         selection_shell(
             "line-x-range",
@@ -202,7 +202,7 @@ fn line_chart_x_selection_range_tracks_drag_span(ui: UiBuilder) {
 #[waterui::test(theme = hydrolysis_m3::Material3::defaults(), viewport = (320, 320))]
 fn line_chart_y_selection_updates_continuous_domain_value_on_tap(ui: UiBuilder) {
     let data = point_series();
-    let selection = Binding::container(None::<f32>);
+    let selection = Binding::new(None::<f32>);
     let data_for_view = data.clone();
     let selection_for_view = selection.clone();
     let index = 10;
@@ -211,7 +211,7 @@ fn line_chart_y_selection_updates_continuous_domain_value_on_tap(ui: UiBuilder) 
     let location = point_hit_location(&data, index);
 
     let mut app = ui.mount_offscreen(move || {
-        let chart = LineChart::new(Binding::container(data_for_view.clone()))
+        let chart = LineChart::new(Binding::new(data_for_view.clone()))
             .chart_y_selection(&selection_for_view);
         selection_shell(
             "line-y-value",
@@ -248,7 +248,7 @@ fn line_chart_y_selection_updates_continuous_domain_value_on_tap(ui: UiBuilder) 
 #[waterui::test(theme = hydrolysis_m3::Material3::defaults(), viewport = (320, 320))]
 fn line_chart_y_selection_range_tracks_drag_span(ui: UiBuilder) {
     let data = point_series();
-    let selection = Binding::container(None::<RangeInclusive<f32>>);
+    let selection = Binding::new(None::<RangeInclusive<f32>>);
     let data_for_view = data.clone();
     let selection_for_view = selection.clone();
     let from_index = 4;
@@ -260,7 +260,7 @@ fn line_chart_y_selection_range_tracks_drag_span(ui: UiBuilder) {
     let to = point_hit_location(&data, to_index);
 
     let mut app = ui.mount_offscreen(move || {
-        let chart = LineChart::new(Binding::container(data_for_view.clone()))
+        let chart = LineChart::new(Binding::new(data_for_view.clone()))
             .chart_y_selection_range(&selection_for_view);
         selection_shell(
             "line-y-range",
@@ -298,8 +298,8 @@ fn line_chart_y_selection_range_tracks_drag_span(ui: UiBuilder) {
 #[waterui::test(theme = hydrolysis_m3::Material3::defaults(), viewport = (320, 320))]
 fn line_chart_updates_x_and_y_selection_together_on_tap(ui: UiBuilder) {
     let data = point_series();
-    let x_selection = Binding::container(None::<f32>);
-    let y_selection = Binding::container(None::<f32>);
+    let x_selection = Binding::new(None::<f32>);
+    let y_selection = Binding::new(None::<f32>);
     let data_for_view = data.clone();
     let x_for_view = x_selection.clone();
     let y_for_view = y_selection.clone();
@@ -309,7 +309,7 @@ fn line_chart_updates_x_and_y_selection_together_on_tap(ui: UiBuilder) {
     let location = point_hit_location(&data, index);
 
     let mut app = ui.mount_offscreen(move || {
-        let chart = LineChart::new(Binding::container(data_for_view.clone()))
+        let chart = LineChart::new(Binding::new(data_for_view.clone()))
             .chart_x_selection(&x_for_view)
             .chart_y_selection(&y_for_view);
         selection_shell(
@@ -367,7 +367,7 @@ fn line_chart_updates_x_and_y_selection_together_on_tap(ui: UiBuilder) {
 #[waterui::test(theme = hydrolysis_m3::Material3::defaults(), viewport = (320, 320))]
 fn depth_chart_x_selection_tracks_price_domain_on_tap(ui: UiBuilder) {
     let data = depth_data();
-    let selection = Binding::container(None::<f32>);
+    let selection = Binding::new(None::<f32>);
     let data_for_view = data.clone();
     let selection_for_view = selection.clone();
     let index = 6;
@@ -377,7 +377,7 @@ fn depth_chart_x_selection_tracks_price_domain_on_tap(ui: UiBuilder) {
     let location = depth_hit_location(&data, side, index);
 
     let mut app = ui.mount_offscreen(move || {
-        let chart = DepthChart::new(Binding::container(data_for_view.clone()))
+        let chart = DepthChart::new(Binding::new(data_for_view.clone()))
             .chart_x_selection(&selection_for_view);
         selection_shell(
             "depth-x-value",
@@ -417,14 +417,14 @@ fn depth_chart_x_selection_tracks_price_domain_on_tap(ui: UiBuilder) {
 )]
 fn line_chart_rejects_simultaneous_x_value_and_range_selection(ui: UiBuilder) {
     let data = point_series();
-    let x_value = Binding::container(None::<f32>);
-    let x_range = Binding::container(None::<RangeInclusive<f32>>);
+    let x_value = Binding::new(None::<f32>);
+    let x_range = Binding::new(None::<RangeInclusive<f32>>);
     let data_for_view = data;
     let x_value_for_view = x_value;
     let x_range_for_view = x_range;
 
     let _app = ui.mount(move || {
-        let chart = LineChart::new(Binding::container(data_for_view.clone()))
+        let chart = LineChart::new(Binding::new(data_for_view.clone()))
             .chart_x_selection(&x_value_for_view)
             .chart_x_selection_range(&x_range_for_view);
         chart_surface("line-x-conflict", chart)
@@ -437,14 +437,14 @@ fn line_chart_rejects_simultaneous_x_value_and_range_selection(ui: UiBuilder) {
 )]
 fn line_chart_rejects_simultaneous_y_value_and_range_selection(ui: UiBuilder) {
     let data = point_series();
-    let y_value = Binding::container(None::<f32>);
-    let y_range = Binding::container(None::<RangeInclusive<f32>>);
+    let y_value = Binding::new(None::<f32>);
+    let y_range = Binding::new(None::<RangeInclusive<f32>>);
     let data_for_view = data;
     let y_value_for_view = y_value;
     let y_range_for_view = y_range;
 
     let _app = ui.mount(move || {
-        let chart = LineChart::new(Binding::container(data_for_view.clone()))
+        let chart = LineChart::new(Binding::new(data_for_view.clone()))
             .chart_y_selection(&y_value_for_view)
             .chart_y_selection_range(&y_range_for_view);
         chart_surface("line-y-conflict", chart)
