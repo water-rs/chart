@@ -12,8 +12,9 @@ use alloc::{vec, vec::Vec};
 use core::{f32::consts::TAU, iter};
 
 use nami::{Computed, SignalExt as _};
+use waterui_animation::Angle;
 use waterui_core::{
-    Angle, Environment,
+    Environment,
     layout::{Point, Rect, Size},
 };
 use waterui_graphics::{
