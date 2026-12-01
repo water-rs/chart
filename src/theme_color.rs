@@ -9,8 +9,9 @@ use nami::{
     signal::IntoComputed,
     watcher::{BoxWatcherGuard, Context, WatcherGuard},
 };
-use waterui_core::{Environment, flatten_signal};
+use waterui_core::Environment;
 use waterui_graphics::color::{Color, WorkingColor, working};
+use waterui_signal::flatten_signal;
 
 use crate::data::ColorScale;
 

@@ -6,7 +6,7 @@
 //! closure, which runs once at mount, records the chart as keyed
 //! sub-recordings over that signal, so a change updates operands in place
 //! instead of recording again; pointer input and chart composition read the
-//! same signal. A data change carrying an [`Animation`](waterui_core::animation::Animation)
+//! same signal. A data change carrying an [`Animation`](waterui_animation::animation::Animation)
 //! animates its live operands with that animation; an unanimated change applies
 //! immediately.
 

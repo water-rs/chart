@@ -65,7 +65,7 @@ fn chart_background_uses_plot_area_proxy_in_accessibility_tree(ui: UiBuilder) {
     let mut app = ui.mount(move || {
         chart_surface(
             "composition-background",
-            LineChart::new(Binding::container(data.clone()))
+            LineChart::new(Binding::new(data.clone()))
                 .chart_background(|proxy| {
                     absolute((overlay_badge("Plot area marker")
                         .position(
@@ -91,7 +91,7 @@ fn chart_overlay_static_layer_exposes_accessibility_node(ui: UiBuilder) {
     let mut app = ui.mount(move || {
         chart_surface(
             "composition-overlay",
-            LineChart::new(Binding::container(data.clone())).chart_overlay(|_proxy| {
+            LineChart::new(Binding::new(data.clone())).chart_overlay(|_proxy| {
                 absolute((overlay_badge("Static overlay")
                     .position(24.0, 24.0)
                     .anchor(UnitPoint::TOP_LEADING),))
@@ -111,15 +111,14 @@ fn chart_overlay_reacts_to_proxy_selection_without_external_bindings(ui: UiBuild
     let data = point_series();
     let index = 10;
     let location = point_hit_location(&data, index);
-    let proxy_selected =
-        Binding::container(None::<waterui_chart::HitResult<waterui_chart::DataPoint>>);
+    let proxy_selected = Binding::new(None::<waterui_chart::HitResult<waterui_chart::DataPoint>>);
     let proxy_selected_for_view = proxy_selected.clone();
 
     let mut app = ui.mount_offscreen(move || {
         let proxy_selected_binding = proxy_selected_for_view.clone();
         chart_surface(
             "composition-line",
-            LineChart::new(Binding::container(data.clone())).chart_overlay(move |proxy| {
+            LineChart::new(Binding::new(data.clone())).chart_overlay(move |proxy| {
                 let visible = selected_visibility(proxy.clone());
                 absolute((overlay_badge("Proxy selection overlay")
                     .position(24.0, 24.0)
@@ -160,13 +159,13 @@ fn chart_overlay_reacts_to_proxy_selection_with_external_binding(ui: UiBuilder) 
     let data = point_series();
     let index = 10;
     let location = point_hit_location(&data, index);
-    let selected = Binding::container(None::<waterui_chart::HitResult<waterui_chart::DataPoint>>);
+    let selected = Binding::new(None::<waterui_chart::HitResult<waterui_chart::DataPoint>>);
     let selected_for_view = selected.clone();
 
     let mut app = ui.mount_offscreen(move || {
         chart_surface(
             "composition-line-external",
-            LineChart::new(Binding::container(data.clone()))
+            LineChart::new(Binding::new(data.clone()))
                 .chart_selection(&selected_for_view)
                 .chart_overlay(|proxy| {
                     let visible = selected_visibility(proxy);
@@ -205,7 +204,7 @@ fn chart_overlay_reactive_layer_is_initially_hidden_without_selection(ui: UiBuil
     let mut app = ui.mount(move || {
         chart_surface(
             "composition-hidden",
-            LineChart::new(Binding::container(data.clone())).chart_overlay(|proxy| {
+            LineChart::new(Binding::new(data.clone())).chart_overlay(|proxy| {
                 let visible = selected_visibility(proxy);
                 absolute((overlay_badge("Hidden overlay")
                     .position(24.0, 24.0)
@@ -227,13 +226,13 @@ fn selected_overlay_exposes_accessibility_labels(ui: UiBuilder) {
     let data = point_series();
     let index = 10;
     let location = point_hit_location(&data, index);
-    let selected = Binding::container(None::<waterui_chart::HitResult<waterui_chart::DataPoint>>);
+    let selected = Binding::new(None::<waterui_chart::HitResult<waterui_chart::DataPoint>>);
     let selected_for_view = selected.clone();
 
     let mut app = ui.mount_offscreen(move || {
         chart_surface(
             "composition-line-tooltip",
-            LineChart::new(Binding::container(data.clone()))
+            LineChart::new(Binding::new(data.clone()))
                 .chart_selection(&selected_for_view)
                 .chart_overlay({
                     let selected_for_overlay = selected_for_view.clone();
@@ -284,13 +283,13 @@ fn selected_tooltip_exposes_accessibility_labels(ui: UiBuilder) {
     let data = point_series();
     let index = 10;
     let location = point_hit_location(&data, index);
-    let selected = Binding::container(None::<waterui_chart::HitResult<waterui_chart::DataPoint>>);
+    let selected = Binding::new(None::<waterui_chart::HitResult<waterui_chart::DataPoint>>);
     let selected_for_view = selected.clone();
 
     let mut app = ui.mount_offscreen(move || {
         chart_surface(
             "composition-line-selected-tooltip",
-            LineChart::new(Binding::container(data.clone()))
+            LineChart::new(Binding::new(data.clone()))
                 .chart_selection(&selected_for_view)
                 .selected_tooltip(|hit| {
                     waterui_chart::Tooltip::new(
