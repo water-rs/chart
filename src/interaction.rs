@@ -3,7 +3,8 @@
 use core::ops::RangeInclusive;
 
 use nami::{Binding, Computed, Signal, SignalExt as _, binding};
-use waterui_core::{IntoSignalF32, layout::Point};
+use waterui_core::layout::Point;
+use waterui_signal::IntoSignalF32;
 
 /// Stable screen-space anchor for chart readouts and overlays.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
@@ -717,14 +718,20 @@ macro_rules! chart_x_selection_methods {
 
         /// Sets the visible x-domain length for this chart.
         #[must_use]
-        pub fn chart_x_visible_domain(mut self, length: impl waterui_core::IntoSignalF32) -> Self {
+        pub fn chart_x_visible_domain(
+            mut self,
+            length: impl waterui_signal::IntoSignalF32,
+        ) -> Self {
             self.cartesian_viewport = self.cartesian_viewport.with_x_visible_length(length);
             self
         }
 
         /// Sets the visible y-domain length for this chart.
         #[must_use]
-        pub fn chart_y_visible_domain(mut self, length: impl waterui_core::IntoSignalF32) -> Self {
+        pub fn chart_y_visible_domain(
+            mut self,
+            length: impl waterui_signal::IntoSignalF32,
+        ) -> Self {
             self.cartesian_viewport = self.cartesian_viewport.with_y_visible_length(length);
             self
         }
