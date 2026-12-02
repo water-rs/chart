@@ -5398,6 +5398,7 @@ dependencies = [
  "hydrolysis-m3",
  "nami",
  "num-traits",
+ "tracing",
  "waterui",
  "waterui-accessibility",
  "waterui-animation",

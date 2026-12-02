@@ -8,7 +8,71 @@ use nami::{impl_constant, signal::IntoComputed};
 use num_traits::ToPrimitive as _;
 use waterui_graphics::color::{Color, Srgb};
 
+use crate::params::ChartParamError;
 use crate::theme_color::{default_scale_stops, into_color};
+
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "value is clamped to f32::MIN..=f32::MAX before narrowing"
+)]
+pub(crate) fn clamp_f64_to_f32(value: f64) -> f32 {
+    value.clamp(f64::from(f32::MIN), f64::from(f32::MAX)) as f32
+}
+
+pub(crate) const fn accumulate_bounds(
+    acc: &mut Option<DataBounds>,
+    min_x: f32,
+    max_x: f32,
+    min_y: f32,
+    max_y: f32,
+) {
+    if let Some(b) = acc {
+        b.min_x = b.min_x.min(min_x);
+        b.max_x = b.max_x.max(max_x);
+        b.min_y = b.min_y.min(min_y);
+        b.max_y = b.max_y.max(max_y);
+    } else {
+        *acc = Some(DataBounds::new(min_x, max_x, min_y, max_y));
+    }
+}
+
+fn finite_value_range(values: impl IntoIterator<Item = f32>, context: &'static str) -> (f32, f32) {
+    let mut range: Option<(f32, f32)> = None;
+    let mut skipped = 0usize;
+    for value in values {
+        if !value.is_finite() {
+            skipped += 1;
+            continue;
+        }
+        range = Some(match range {
+            Some((min, max)) => (min.min(value), max.max(value)),
+            None => (value, value),
+        });
+    }
+    if skipped > 0 {
+        tracing::warn!(skipped, context, "skipping non-finite chart values");
+    }
+    range.unwrap_or((0.0, 0.0))
+}
+
+fn pad_axis(min: f32, max: f32, padding_ratio: f32) -> (f32, f32) {
+    if !min.is_finite() || !max.is_finite() || max < min {
+        return (0.0, 0.0);
+    }
+    let span = max - min;
+    if span.is_finite() {
+        let pad = span * padding_ratio;
+        let padded_min = min - pad;
+        let padded_max = max + pad;
+        if padded_min.is_finite() && padded_max.is_finite() {
+            return (padded_min, padded_max);
+        }
+    }
+    let min64 = f64::from(min);
+    let max64 = f64::from(max);
+    let pad = (max64 - min64) * f64::from(padding_ratio);
+    (clamp_f64_to_f32(min64 - pad), clamp_f64_to_f32(max64 + pad))
+}
 
 /// Error returned when chart data violates structural constraints.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -128,12 +192,30 @@ impl Candle {
         );
         narrowed
     }
+
+    #[must_use]
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "checking narrowed offset finiteness before debug_assert in x_offset"
+    )]
+    pub(crate) fn is_finite_for_epoch(&self, epoch: f64) -> bool {
+        self.timestamp.is_finite()
+            && epoch.is_finite()
+            && ((self.timestamp - epoch) as f32).is_finite()
+            && self.open.is_finite()
+            && self.high.is_finite()
+            && self.low.is_finite()
+            && self.close.is_finite()
+    }
 }
 
-/// The rebasing epoch for a candle series: the first candle's timestamp.
+/// The rebasing epoch for a candle series: the first candle's finite timestamp.
 #[must_use]
 pub fn candle_epoch(candles: &[Candle]) -> f64 {
-    candles.first().map_or(0.0, |candle| candle.timestamp)
+    candles
+        .iter()
+        .find_map(|candle| candle.timestamp.is_finite().then_some(candle.timestamp))
+        .unwrap_or(0.0)
 }
 
 /// A single order book level for depth charts.
@@ -187,27 +269,31 @@ impl DepthData {
     /// Computes data bounds for axis scaling.
     #[must_use]
     pub fn bounds(&self) -> DataBounds {
-        if self.bids.is_empty() && self.asks.is_empty() {
-            return DataBounds::default();
-        }
-
-        let mut min_price = f32::MAX;
-        let mut max_price = f32::MIN;
+        let mut min_price: Option<f32> = None;
+        let mut max_price: Option<f32> = None;
+        let mut min_volume = 0.0_f32;
         let mut max_volume = 0.0_f32;
+        let mut skipped = 0usize;
 
-        for level in &self.bids {
-            min_price = min_price.min(level.price);
-            max_price = max_price.max(level.price);
+        for level in self.bids.iter().chain(&self.asks) {
+            if !level.price.is_finite() || !level.cumulative_volume.is_finite() {
+                skipped += 1;
+                continue;
+            }
+            min_price = Some(min_price.map_or(level.price, |m| m.min(level.price)));
+            max_price = Some(max_price.map_or(level.price, |m| m.max(level.price)));
+            min_volume = min_volume.min(level.cumulative_volume);
             max_volume = max_volume.max(level.cumulative_volume);
         }
 
-        for level in &self.asks {
-            min_price = min_price.min(level.price);
-            max_price = max_price.max(level.price);
-            max_volume = max_volume.max(level.cumulative_volume);
+        if skipped > 0 {
+            tracing::warn!(skipped, "skipping non-finite levels in DepthData::bounds");
         }
 
-        DataBounds::new(min_price, max_price, 0.0, max_volume)
+        match (min_price, max_price) {
+            (Some(min_p), Some(max_p)) => DataBounds::new(min_p, max_p, min_volume, max_volume),
+            _ => DataBounds::default(),
+        }
     }
 }
 
@@ -317,16 +403,11 @@ impl HeatmapData {
             value: matrix.len(),
         })?;
         let mut values = Vec::with_capacity(rows_len * cols_len);
-        let mut min_value = f32::MAX;
-        let mut max_value = f32::MIN;
-
         for row in matrix {
-            for &value in *row {
-                values.push(value);
-                min_value = min_value.min(value);
-                max_value = max_value.max(value);
-            }
+            values.extend_from_slice(row);
         }
+        let (min_value, max_value) =
+            finite_value_range(values.iter().copied(), "HeatmapData::try_from_matrix");
 
         let (rows, cols) = Self::validate_grid(rows, cols, values.len())?;
         Ok(Self {
@@ -355,9 +436,8 @@ impl HeatmapData {
     /// Returns [`ChartDataError`] when dimensions are zero or do not match the number of values.
     pub fn try_new(rows: u32, cols: u32, values: Vec<f32>) -> Result<Self, ChartDataError> {
         let (rows, cols) = Self::validate_grid(rows, cols, values.len())?;
-        let (min_value, max_value) = values.iter().fold((f32::MAX, f32::MIN), |(min, max), &v| {
-            (min.min(v), max.max(v))
-        });
+        let (min_value, max_value) =
+            finite_value_range(values.iter().copied(), "HeatmapData::try_new");
         Ok(Self {
             rows: rows.get(),
             cols: cols.get(),
@@ -447,12 +527,11 @@ impl ContourData {
         num_levels: usize,
     ) -> Result<Self, ChartDataError> {
         let (rows, cols) = Self::validate_grid(rows, cols, values.len())?;
-        let (min_value, max_value) = values.iter().fold((f32::MAX, f32::MIN), |(min, max), &v| {
-            (min.min(v), max.max(v))
-        });
+        let (min_value, max_value) =
+            finite_value_range(values.iter().copied(), "ContourData::try_new");
 
         // Generate evenly-spaced levels
-        let range = max_value - min_value;
+        let range = f64::from(max_value) - f64::from(min_value);
         let levels = if range > 0.0 && num_levels > 0 {
             let denominator =
                 (num_levels + 1)
@@ -467,7 +546,10 @@ impl ContourData {
                         dimension: "levels",
                         value: i,
                     })?;
-                    Ok(range.mul_add(numerator / denominator, min_value))
+                    Ok(clamp_f64_to_f32(range.mul_add(
+                        f64::from(numerator) / f64::from(denominator),
+                        f64::from(min_value),
+                    )))
                 })
                 .collect::<Result<Vec<_>, ChartDataError>>()?
         } else {
@@ -507,9 +589,8 @@ impl ContourData {
         levels: Vec<f32>,
     ) -> Result<Self, ChartDataError> {
         let (rows, cols) = Self::validate_grid(rows, cols, values.len())?;
-        let (min_value, max_value) = values.iter().fold((f32::MAX, f32::MIN), |(min, max), &v| {
-            (min.min(v), max.max(v))
-        });
+        let (min_value, max_value) =
+            finite_value_range(values.iter().copied(), "ContourData::try_with_levels");
         Ok(Self {
             rows: rows.get(),
             cols: cols.get(),
@@ -678,11 +759,18 @@ impl RadarData {
     /// Adds a data series.
     #[must_use]
     pub fn series(mut self, series: RadarSeries) -> Self {
-        // Update max value
+        let mut skipped = 0usize;
         for &v in &series.values {
+            if !v.is_finite() {
+                skipped += 1;
+                continue;
+            }
             if v > self.max_value {
                 self.max_value = v;
             }
+        }
+        if skipped > 0 {
+            tracing::warn!(skipped, "skipping non-finite values in RadarData::series");
         }
         self.series.push(series);
         self
@@ -769,17 +857,27 @@ impl GeoPolygon {
     /// Returns the bounding box [`min_x`, `min_y`, `max_x`, `max_y`].
     #[must_use]
     pub fn bounds(&self) -> [f32; 4] {
-        let mut min_x = f32::MAX;
-        let mut min_y = f32::MAX;
-        let mut max_x = f32::MIN;
-        let mut max_y = f32::MIN;
+        let mut bounds: Option<[f32; 4]> = None;
+        let mut skipped = 0usize;
         for &[x, y] in &self.vertices {
-            min_x = min_x.min(x);
-            min_y = min_y.min(y);
-            max_x = max_x.max(x);
-            max_y = max_y.max(y);
+            if !x.is_finite() || !y.is_finite() {
+                skipped += 1;
+                continue;
+            }
+            bounds = Some(match bounds {
+                Some([min_x, min_y, max_x, max_y]) => {
+                    [min_x.min(x), min_y.min(y), max_x.max(x), max_y.max(y)]
+                }
+                None => [x, y, x, y],
+            });
         }
-        [min_x, min_y, max_x, max_y]
+        if skipped > 0 {
+            tracing::warn!(
+                skipped,
+                "skipping non-finite vertices in GeoPolygon::bounds"
+            );
+        }
+        bounds.unwrap_or([0.0, 0.0, 0.0, 0.0])
     }
 }
 
@@ -803,9 +901,8 @@ impl ChoroplethData {
     /// Creates new choropleth data from polygons.
     #[must_use]
     pub fn new(polygons: Vec<GeoPolygon>) -> Self {
-        let (min_value, max_value) = polygons.iter().fold((f32::MAX, f32::MIN), |(min, max), p| {
-            (min.min(p.value), max.max(p.value))
-        });
+        let (min_value, max_value) =
+            finite_value_range(polygons.iter().map(|p| p.value), "ChoroplethData::new");
         Self {
             polygons,
             min_value,
@@ -844,18 +941,27 @@ impl ChoroplethData {
     /// Computes geographic bounds [`min_lon`, `min_lat`, `max_lon`, `max_lat`].
     #[must_use]
     pub fn bounds(&self) -> [f32; 4] {
-        let mut min_x = f32::MAX;
-        let mut min_y = f32::MAX;
-        let mut max_x = f32::MIN;
-        let mut max_y = f32::MIN;
-        for polygon in &self.polygons {
-            let [polygon_min_x, polygon_min_y, polygon_max_x, polygon_max_y] = polygon.bounds();
-            min_x = min_x.min(polygon_min_x);
-            min_y = min_y.min(polygon_min_y);
-            max_x = max_x.max(polygon_max_x);
-            max_y = max_y.max(polygon_max_y);
+        let mut bounds: Option<[f32; 4]> = None;
+        let mut skipped = 0usize;
+        for &[x, y] in self.polygons.iter().flat_map(|p| p.vertices.iter()) {
+            if !x.is_finite() || !y.is_finite() {
+                skipped += 1;
+                continue;
+            }
+            bounds = Some(match bounds {
+                Some([min_x, min_y, max_x, max_y]) => {
+                    [min_x.min(x), min_y.min(y), max_x.max(x), max_y.max(y)]
+                }
+                None => [x, y, x, y],
+            });
         }
-        [min_x, min_y, max_x, max_y]
+        if skipped > 0 {
+            tracing::warn!(
+                skipped,
+                "skipping non-finite vertices in ChoroplethData::bounds"
+            );
+        }
+        bounds.unwrap_or([0.0, 0.0, 0.0, 0.0])
     }
 }
 
@@ -1015,20 +1121,30 @@ impl AreaData {
             return DataBounds::default();
         }
 
-        let min_x = self.x_values.iter().fold(f32::MAX, |a, &b| a.min(b));
-        let max_x = self.x_values.iter().fold(f32::MIN, |a, &b| a.max(b));
-
-        // For stacked areas, max Y is sum of all series at each X
+        let mut x_range: Option<(f32, f32)> = None;
         let mut max_y = 0.0_f32;
         let mut min_y = 0.0_f32;
+        let mut skipped = 0usize;
 
-        for i in 0..self.x_values.len() {
-            let mut cumulative = 0.0;
+        for (i, &x) in self.x_values.iter().enumerate() {
+            if !x.is_finite() {
+                skipped += 1;
+                continue;
+            }
+            x_range = Some(match x_range {
+                Some((min_x, max_x)) => (min_x.min(x), max_x.max(x)),
+                None => (x, x),
+            });
+
+            let mut cumulative = 0.0_f64;
             for series in &self.series {
-                if i < series.values.len() {
-                    let v = series.values[i];
+                if let Some(&v) = series.values.get(i) {
+                    if !v.is_finite() {
+                        skipped += 1;
+                        continue;
+                    }
                     if self.stacked {
-                        cumulative += v;
+                        cumulative += f64::from(v);
                     } else {
                         max_y = max_y.max(v);
                         min_y = min_y.min(v);
@@ -1036,11 +1152,20 @@ impl AreaData {
                 }
             }
             if self.stacked {
-                max_y = max_y.max(cumulative);
+                let stacked_y = clamp_f64_to_f32(cumulative);
+                max_y = max_y.max(stacked_y);
+                min_y = min_y.min(stacked_y);
             }
         }
 
-        DataBounds::new(min_x, max_x, min_y, max_y)
+        if skipped > 0 {
+            tracing::warn!(skipped, "skipping non-finite values in AreaData::bounds");
+        }
+
+        match x_range {
+            Some((min_x, max_x)) => DataBounds::new(min_x, max_x, min_y, max_y),
+            None => DataBounds::default(),
+        }
     }
 }
 
@@ -1069,54 +1194,56 @@ impl DataBounds {
         }
     }
 
-    /// Computes bounds from data points.
+    /// Computes bounds from data points, skipping non-finite points.
     #[must_use]
     pub fn from_points(points: &[DataPoint]) -> Self {
-        if points.is_empty() {
-            return Self::default();
-        }
-
-        let mut bounds = Self {
-            min_x: f32::MAX,
-            max_x: f32::MIN,
-            min_y: f32::MAX,
-            max_y: f32::MIN,
-        };
+        let mut bounds: Option<Self> = None;
+        let mut skipped = 0usize;
 
         for p in points {
-            bounds.min_x = bounds.min_x.min(p.x);
-            bounds.max_x = bounds.max_x.max(p.x);
-            bounds.min_y = bounds.min_y.min(p.y);
-            bounds.max_y = bounds.max_y.max(p.y);
+            if !p.x.is_finite() || !p.y.is_finite() {
+                skipped += 1;
+                continue;
+            }
+            accumulate_bounds(&mut bounds, p.x, p.x, p.y, p.y);
         }
 
-        bounds
+        if skipped > 0 {
+            tracing::warn!(
+                skipped,
+                "skipping non-finite points in DataBounds::from_points"
+            );
+        }
+
+        bounds.unwrap_or_default()
     }
 
-    /// Computes bounds from candles.
+    /// Computes bounds from candles, skipping non-finite candles.
     #[must_use]
     pub fn from_candles(candles: &[Candle]) -> Self {
-        if candles.is_empty() {
-            return Self::default();
-        }
-
-        let mut bounds = Self {
-            min_x: f32::MAX,
-            max_x: f32::MIN,
-            min_y: f32::MAX,
-            max_y: f32::MIN,
-        };
-
         let epoch = candle_epoch(candles);
+        let mut bounds: Option<Self> = None;
+        let mut skipped = 0usize;
+
         for c in candles {
+            if !c.is_finite_for_epoch(epoch) {
+                skipped += 1;
+                continue;
+            }
             let x = c.x_offset(epoch);
-            bounds.min_x = bounds.min_x.min(x);
-            bounds.max_x = bounds.max_x.max(x);
-            bounds.min_y = bounds.min_y.min(c.low);
-            bounds.max_y = bounds.max_y.max(c.high);
+            let low = c.low.min(c.high);
+            let high = c.low.max(c.high);
+            accumulate_bounds(&mut bounds, x, x, low, high);
         }
 
-        bounds
+        if skipped > 0 {
+            tracing::warn!(
+                skipped,
+                "skipping non-finite candles in DataBounds::from_candles"
+            );
+        }
+
+        bounds.unwrap_or_default()
     }
 
     /// Returns the width (X range).
@@ -1131,15 +1258,37 @@ impl DataBounds {
         self.max_y - self.min_y
     }
 
-    /// Expands bounds to include padding.
+    /// Expands bounds to include padding without overflowing `f32`.
     #[must_use]
     pub fn with_padding(mut self, padding_ratio: f32) -> Self {
-        let x_pad = self.width() * padding_ratio;
-        let y_pad = self.height() * padding_ratio;
-        self.min_x -= x_pad;
-        self.max_x += x_pad;
-        self.min_y -= y_pad;
-        self.max_y += y_pad;
+        if !padding_ratio.is_finite() {
+            tracing::warn!(
+                padding_ratio,
+                "ignoring non-finite padding ratio in DataBounds::with_padding"
+            );
+            return self;
+        }
+        if padding_ratio <= 0.0 {
+            return self;
+        }
+        if !self.min_x.is_finite()
+            || !self.max_x.is_finite()
+            || !self.min_y.is_finite()
+            || !self.max_y.is_finite()
+            || self.max_x < self.min_x
+            || self.max_y < self.min_y
+        {
+            tracing::warn!(
+                ?self,
+                "sanitizing non-finite or inverted bounds in DataBounds::with_padding"
+            );
+        }
+        let (min_x, max_x) = pad_axis(self.min_x, self.max_x, padding_ratio);
+        let (min_y, max_y) = pad_axis(self.min_y, self.max_y, padding_ratio);
+        self.min_x = min_x;
+        self.max_x = max_x;
+        self.min_y = min_y;
+        self.max_y = max_y;
         self
     }
 }
@@ -1192,24 +1341,92 @@ pub struct GaugeData {
 }
 
 impl GaugeData {
-    /// Creates a new gauge with value and range.
+    /// Creates a new gauge with value and range, clamping out-of-range values
+    /// and falling back safely on non-finite or inverted bounds.
     ///
-    /// # Panics
-    ///
-    /// Panics when any value is non-finite or `max <= min`.
+    /// Use [`GaugeData::try_new`] when invalid inputs should return an error.
     #[must_use]
     pub fn new(value: f32, min: f32, max: f32) -> Self {
-        assert!(
-            value.is_finite() && min.is_finite() && max.is_finite() && max > min,
-            "GaugeData::new(value, min, max) requires finite max > min"
-        );
+        let (min_value, max_value) = if min.is_finite() && max.is_finite() && max > min {
+            (min, max)
+        } else {
+            tracing::warn!(
+                min,
+                max,
+                "GaugeData::new requires finite max > min; falling back to 0.0..=1.0"
+            );
+            (0.0, 1.0)
+        };
+        let clamped_value = if value.is_finite() {
+            value.clamp(min_value, max_value)
+        } else {
+            tracing::warn!(
+                value,
+                min = min_value,
+                max = max_value,
+                "GaugeData::new received non-finite value; clamping to gauge range"
+            );
+            if value.is_nan() || value.is_sign_negative() {
+                min_value
+            } else {
+                max_value
+            }
+        };
         Self {
+            value: clamped_value,
+            min_value,
+            max_value,
+            regions: Vec::new(),
+            show_needle: true,
+        }
+    }
+
+    /// Creates a validated gauge with value and range.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ChartParamError`] when any input is non-finite, `max <= min`,
+    /// or `value` lies outside `min..=max`.
+    pub fn try_new(value: f32, min: f32, max: f32) -> Result<Self, ChartParamError> {
+        if !value.is_finite() {
+            return Err(ChartParamError::NonFinite {
+                param: "value",
+                value,
+            });
+        }
+        if !min.is_finite() {
+            return Err(ChartParamError::NonFinite {
+                param: "min",
+                value: min,
+            });
+        }
+        if !max.is_finite() {
+            return Err(ChartParamError::NonFinite {
+                param: "max",
+                value: max,
+            });
+        }
+        if max <= min {
+            return Err(ChartParamError::InvalidOrder {
+                start: min,
+                end: max,
+            });
+        }
+        if !(min..=max).contains(&value) {
+            return Err(ChartParamError::OutOfRange {
+                param: "value",
+                value,
+                min,
+                max,
+            });
+        }
+        Ok(Self {
             value,
             min_value: min,
             max_value: max,
             regions: Vec::new(),
             show_needle: true,
-        }
+        })
     }
 
     /// Adds a colored threshold region.
@@ -1234,11 +1451,30 @@ impl GaugeData {
 
     /// Returns the normalized value (0.0 to 1.0).
     #[must_use]
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "ratio is clamped to 0.0..=1.0 before narrowing to f32"
+    )]
     pub fn normalized_value(&self) -> f32 {
-        if self.max_value <= self.min_value {
+        if !self.value.is_finite()
+            || !self.min_value.is_finite()
+            || !self.max_value.is_finite()
+            || self.max_value <= self.min_value
+        {
+            if !self.value.is_finite() || !self.min_value.is_finite() || !self.max_value.is_finite()
+            {
+                tracing::warn!(
+                    value = self.value,
+                    min_value = self.min_value,
+                    max_value = self.max_value,
+                    "GaugeData::normalized_value encountered non-finite values"
+                );
+            }
             return 0.0;
         }
-        ((self.value - self.min_value) / (self.max_value - self.min_value)).clamp(0.0, 1.0)
+        let span = f64::from(self.max_value) - f64::from(self.min_value);
+        let ratio = (f64::from(self.value) - f64::from(self.min_value)) / span;
+        ratio.clamp(0.0, 1.0) as f32
     }
 }
 
@@ -1273,7 +1509,12 @@ impl_constant!(GaugeData);
 
 #[cfg(test)]
 mod tests {
-    use super::{ChartDataError, ContourData, HeatmapData, RadarData};
+    use super::{
+        AreaData, AreaSeries, Candle, ChartDataError, ChoroplethData, ContourData, DataBounds,
+        DataPoint, DepthData, DepthLevel, GaugeData, GeoPolygon, HeatmapData, RadarData,
+        RadarSeries,
+    };
+    use crate::params::ChartParamError;
 
     #[test]
     fn heatmap_try_new_rejects_zero_dimension() {
@@ -1317,5 +1558,189 @@ mod tests {
     fn radar_try_new_rejects_axis_count_too_small() {
         let err = RadarData::try_new(2).expect_err("axis count < 3 must fail");
         assert_eq!(err, ChartDataError::AxisCountTooSmall { axis_count: 2 });
+    }
+
+    #[test]
+    fn data_bounds_from_points_skips_nan_and_infinities() {
+        let bounds = DataBounds::from_points(&[
+            DataPoint::new(f32::NAN, 5.0),
+            DataPoint::new(1.0, f32::INFINITY),
+            DataPoint::new(2.0, 10.0),
+            DataPoint::new(f32::NEG_INFINITY, 20.0),
+            DataPoint::new(6.0, 30.0),
+            DataPoint::new(8.0, f32::NEG_INFINITY),
+        ]);
+        assert_eq!(bounds, DataBounds::new(2.0, 6.0, 10.0, 30.0));
+    }
+
+    #[test]
+    fn data_bounds_from_points_all_non_finite_returns_default() {
+        let all_nan = DataBounds::from_points(&[
+            DataPoint::new(f32::NAN, f32::NAN),
+            DataPoint::new(1.0, f32::NAN),
+        ]);
+        assert_eq!(all_nan, DataBounds::default());
+
+        let all_inf = DataBounds::from_points(&[
+            DataPoint::new(f32::INFINITY, 1.0),
+            DataPoint::new(2.0, f32::NEG_INFINITY),
+        ]);
+        assert_eq!(all_inf, DataBounds::default());
+    }
+
+    #[test]
+    fn data_bounds_with_padding_does_not_overflow_or_emit_nan() {
+        let wide = DataBounds::new(-f32::MAX, f32::MAX, -f32::MAX, f32::MAX).with_padding(0.1);
+        assert!(wide.min_x.is_finite());
+        assert!(wide.max_x.is_finite());
+        assert!(wide.min_y.is_finite());
+        assert!(wide.max_y.is_finite());
+
+        let bad_axes =
+            DataBounds::new(f32::NAN, f32::NAN, f32::NEG_INFINITY, f32::INFINITY).with_padding(0.1);
+        assert!(bad_axes.min_x.is_finite());
+        assert!(bad_axes.max_x.is_finite());
+        assert!(bad_axes.min_y.is_finite());
+        assert!(bad_axes.max_y.is_finite());
+    }
+
+    #[test]
+    fn data_bounds_from_candles_skips_non_finite_and_nan_leading_timestamp() {
+        let bounds = DataBounds::from_candles(&[
+            Candle::new(f64::NAN, 10.0, 12.0, 9.0, 11.0, 1.0),
+            Candle::new(100.0, 10.0, 15.0, 8.0, 12.0, 1.0),
+            Candle::new(160.0, 12.0, f32::INFINITY, 11.0, 13.0, 1.0),
+            Candle::new(220.0, 13.0, 20.0, 12.0, 18.0, 1.0),
+        ]);
+        assert_eq!(bounds, DataBounds::new(0.0, 120.0, 8.0, 20.0));
+
+        let all_bad = DataBounds::from_candles(&[
+            Candle::new(f64::INFINITY, 1.0, 2.0, 0.5, 1.5, 1.0),
+            Candle::new(10.0, f32::NAN, 2.0, 0.5, 1.5, 1.0),
+        ]);
+        assert_eq!(all_bad, DataBounds::default());
+    }
+
+    #[test]
+    fn depth_and_area_bounds_skip_non_finite_values() {
+        let depth = DepthData::new(
+            vec![
+                DepthLevel::new(f32::NAN, 10.0),
+                DepthLevel::new(99.0, 5.0),
+                DepthLevel::new(98.0, f32::INFINITY),
+            ],
+            vec![
+                DepthLevel::new(101.0, 8.0),
+                DepthLevel::new(f32::INFINITY, 12.0),
+            ],
+        );
+        assert_eq!(depth.bounds(), DataBounds::new(99.0, 101.0, 0.0, 8.0));
+
+        let empty_finite_depth = DepthData::new(vec![DepthLevel::new(f32::NAN, 1.0)], vec![]);
+        assert_eq!(empty_finite_depth.bounds(), DataBounds::default());
+
+        let area = AreaData::new(vec![f32::NAN, 1.0, 2.0, f32::INFINITY])
+            .series(AreaSeries::new("a", vec![10.0, 4.0, f32::INFINITY, 5.0]))
+            .series(AreaSeries::new("b", vec![1.0, 6.0, 3.0, 1.0]));
+        assert_eq!(area.bounds(), DataBounds::new(1.0, 2.0, 0.0, 10.0));
+
+        let all_bad_area = AreaData::new(vec![f32::NAN, f32::INFINITY])
+            .series(AreaSeries::new("a", vec![1.0, 2.0]));
+        assert_eq!(all_bad_area.bounds(), DataBounds::default());
+    }
+
+    #[test]
+    fn grid_radar_and_choropleth_skip_non_finite_values() {
+        let heatmap = HeatmapData::new(2, 2, vec![f32::NAN, 2.0, f32::INFINITY, 8.0]);
+        assert!((heatmap.min_value - 2.0).abs() <= f32::EPSILON);
+        assert!((heatmap.max_value - 8.0).abs() <= f32::EPSILON);
+
+        let contour = ContourData::new(2, 2, vec![f32::NAN, 2.0, f32::NEG_INFINITY, 10.0], 3);
+        assert!((contour.min_value - 2.0).abs() <= f32::EPSILON);
+        assert!((contour.max_value - 10.0).abs() <= f32::EPSILON);
+        assert!(contour.levels.iter().all(|v| v.is_finite()));
+
+        let radar =
+            RadarData::new(3).series(RadarSeries::new("s", vec![f32::INFINITY, f32::NAN, 4.5]));
+        assert!((radar.max_value - 4.5).abs() <= f32::EPSILON);
+
+        let choropleth = ChoroplethData::new(vec![
+            GeoPolygon::new(0, f32::INFINITY, vec![[f32::NAN, 1.0], [2.0, 3.0]]),
+            GeoPolygon::new(
+                1,
+                12.0,
+                vec![[1.0, 2.0], [3.0, 2.0], [2.0, 4.0], [f32::INFINITY, 0.0]],
+            ),
+        ]);
+        assert!((choropleth.min_value - 12.0).abs() <= f32::EPSILON);
+        assert!((choropleth.max_value - 12.0).abs() <= f32::EPSILON);
+        assert_eq!(choropleth.bounds(), [1.0, 2.0, 3.0, 4.0]);
+    }
+
+    #[test]
+    fn gauge_data_new_clamps_out_of_range_and_non_finite_values() {
+        let high = GaugeData::new(150.0, 0.0, 100.0);
+        assert!((high.value - 100.0).abs() <= f32::EPSILON);
+        assert!((high.normalized_value() - 1.0).abs() <= f32::EPSILON);
+
+        let low = GaugeData::new(-25.0, 0.0, 100.0);
+        assert!((low.value - 0.0).abs() <= f32::EPSILON);
+        assert!((low.normalized_value() - 0.0).abs() <= f32::EPSILON);
+
+        let pos_inf = GaugeData::new(f32::INFINITY, 10.0, 50.0);
+        assert!((pos_inf.value - 50.0).abs() <= f32::EPSILON);
+
+        let neg_inf = GaugeData::new(f32::NEG_INFINITY, 10.0, 50.0);
+        assert!((neg_inf.value - 10.0).abs() <= f32::EPSILON);
+
+        let nan = GaugeData::new(f32::NAN, 10.0, 50.0);
+        assert!((nan.value - 10.0).abs() <= f32::EPSILON);
+
+        let bad_bounds = GaugeData::new(50.0, 100.0, f32::NAN);
+        assert!((bad_bounds.min_value - 0.0).abs() <= f32::EPSILON);
+        assert!((bad_bounds.max_value - 1.0).abs() <= f32::EPSILON);
+        assert!((bad_bounds.value - 1.0).abs() <= f32::EPSILON);
+
+        let wide = GaugeData::new(0.0, -f32::MAX, f32::MAX);
+        assert!(wide.normalized_value().is_finite());
+    }
+
+    #[test]
+    fn gauge_data_try_new_validates_inputs() {
+        let ok = GaugeData::try_new(50.0, 0.0, 100.0).expect("valid gauge should succeed");
+        assert!((ok.value - 50.0).abs() <= f32::EPSILON);
+
+        assert!(matches!(
+            GaugeData::try_new(f32::NAN, 0.0, 100.0),
+            Err(ChartParamError::NonFinite { param: "value", .. })
+        ));
+        assert!(matches!(
+            GaugeData::try_new(f32::INFINITY, 0.0, 100.0),
+            Err(ChartParamError::NonFinite { param: "value", .. })
+        ));
+        assert!(matches!(
+            GaugeData::try_new(50.0, f32::NEG_INFINITY, 100.0),
+            Err(ChartParamError::NonFinite { param: "min", .. })
+        ));
+        assert!(matches!(
+            GaugeData::try_new(50.0, 0.0, f32::INFINITY),
+            Err(ChartParamError::NonFinite { param: "max", .. })
+        ));
+        assert!(matches!(
+            GaugeData::try_new(50.0, 100.0, 100.0),
+            Err(ChartParamError::InvalidOrder {
+                start: 100.0,
+                end: 100.0
+            })
+        ));
+        assert!(matches!(
+            GaugeData::try_new(120.0, 0.0, 100.0),
+            Err(ChartParamError::OutOfRange {
+                param: "value",
+                min: 0.0,
+                max: 100.0,
+                ..
+            })
+        ));
     }
 }
