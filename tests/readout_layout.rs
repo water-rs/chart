@@ -25,7 +25,7 @@ fn semantic_chart_shell_keeps_long_readouts_inside_viewport(ui: UiBuilder) {
     let mut app = ui.mount_offscreen(move || {
         semantic_chart_shell(
             "line",
-            LineChart::new(Binding::new(data.clone())),
+            LineChart::new(Binding::container(data.clone())),
             text(FOCUSED_READOUT).caption().body(),
             text(SELECTED_READOUT).caption().body(),
         )

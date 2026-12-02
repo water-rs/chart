@@ -64,12 +64,12 @@ fn render<V: View + 'static>(name: &str, chart: impl Fn() -> V + 'static) {
 #[test]
 fn line_chart() {
     render("line", || {
-        LineChart::new(Binding::new(point_series()))
+        LineChart::new(Binding::container(point_series()))
             .color(Srgb::from_hex("#22C55E"))
             .line_width(2.5)
     });
     render("line-filled", || {
-        LineChart::new(Binding::new(point_series()))
+        LineChart::new(Binding::container(point_series()))
             .color(Srgb::from_hex("#38BDF8"))
             .fill(0.3)
     });
@@ -78,59 +78,61 @@ fn line_chart() {
 #[test]
 fn bar_chart() {
     render("bar", || {
-        BarChart::new(Binding::new(point_series())).color(Srgb::from_hex("#F59E0B"))
+        BarChart::new(Binding::container(point_series())).color(Srgb::from_hex("#F59E0B"))
     });
 }
 
 #[test]
 fn scatter_chart() {
     render("scatter", || {
-        ScatterChart::new(Binding::new(point_series())).color(Srgb::from_hex("#EC4899"))
+        ScatterChart::new(Binding::container(point_series())).color(Srgb::from_hex("#EC4899"))
     });
 }
 
 #[test]
 fn bubble_chart() {
     render("bubble", || {
-        BubbleChart::new(Binding::new(bubble_series())).color(Srgb::from_hex("#8B5CF6"))
+        BubbleChart::new(Binding::container(bubble_series())).color(Srgb::from_hex("#8B5CF6"))
     });
 }
 
 #[test]
 fn area_chart() {
-    render("area", || AreaChart::new(Binding::new(area_data())));
+    render("area", || AreaChart::new(Binding::container(area_data())));
     render("area-overlapping", || {
-        AreaChart::new(Binding::new(area_data().stacked(false)))
+        AreaChart::new(Binding::container(area_data().stacked(false)))
     });
 }
 
 #[test]
 fn candlestick_chart() {
     render("candlestick", || {
-        CandlestickChart::new(Binding::new(candle_series()))
+        CandlestickChart::new(Binding::container(candle_series()))
     });
 }
 
 #[test]
 fn depth_chart() {
-    render("depth", || DepthChart::new(Binding::new(depth_data())));
+    render("depth", || {
+        DepthChart::new(Binding::container(depth_data()))
+    });
 }
 
 #[test]
 fn pie_chart() {
-    render("pie", || PieChart::new(Binding::new(pie_data())));
+    render("pie", || PieChart::new(Binding::container(pie_data())));
     render("donut", || {
-        PieChart::new(Binding::new(pie_data())).donut(0.55)
+        PieChart::new(Binding::container(pie_data())).donut(0.55)
     });
 }
 
 #[test]
 fn gauge_chart() {
     render("gauge", || {
-        GaugeChart::new(Binding::new(GaugeData::new(72.0, 0.0, 100.0)))
+        GaugeChart::new(Binding::container(GaugeData::new(72.0, 0.0, 100.0)))
     });
     render("gauge-regions", || {
-        GaugeChart::new(Binding::new(
+        GaugeChart::new(Binding::container(
             GaugeData::new(72.0, 0.0, 100.0)
                 .region(GaugeRegion::new(40.0, Accent))
                 .region(GaugeRegion::new(75.0, Tertiary))
@@ -142,7 +144,7 @@ fn gauge_chart() {
 #[test]
 fn radar_chart() {
     render("radar", || {
-        RadarChart::new(Binding::new(
+        RadarChart::new(Binding::container(
             RadarData::new(6)
                 .max_value(10.0)
                 .series(RadarSeries::new("Team", vec![8.0, 6.0, 7.0, 4.0, 9.0, 5.0]).color(Accent))
@@ -172,14 +174,19 @@ fn field(rows: u32, cols: u32) -> Vec<f32> {
 #[test]
 fn heatmap_chart() {
     render("heatmap", || {
-        HeatmapChart::new(Binding::new(HeatmapData::new(16, 24, field(16, 24))))
+        HeatmapChart::new(Binding::container(HeatmapData::new(16, 24, field(16, 24))))
     });
 }
 
 #[test]
 fn contour_chart() {
     render("contour", || {
-        ContourChart::new(Binding::new(ContourData::new(16, 24, field(16, 24), 8)))
+        ContourChart::new(Binding::container(ContourData::new(
+            16,
+            24,
+            field(16, 24),
+            8,
+        )))
     });
 }
 
@@ -199,7 +206,7 @@ fn choropleth_chart() {
         GeoPolygon::new(3, 95.0, vec![[1.0, 1.0], [2.0, 1.0], [1.5, 2.0]]),
     ];
     render("choropleth", move || {
-        ChoroplethChart::new(Binding::new(
+        ChoroplethChart::new(Binding::container(
             ChoroplethData::new(regions.clone()).range(0.0, 100.0),
         ))
     });

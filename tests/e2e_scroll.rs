@@ -53,12 +53,12 @@ fn line_chart_horizontal_drag_updates_scroll_position_binding(ui: UiBuilder) {
     let start = 0.0_f32.clamp(bounds.min_x, bounds.max_x - visible_length);
     let expected = (start + horizontal_drag_domain_delta(visible_length, from.0, to.0))
         .clamp(bounds.min_x, bounds.max_x - visible_length);
-    let scroll_position = Binding::new(0.0_f32);
+    let scroll_position = Binding::container(0.0_f32);
     let data_for_view = data;
     let scroll_for_view = scroll_position.clone();
 
     let mut app = ui.mount_offscreen(move || {
-        let chart = LineChart::new(Binding::new(data_for_view.clone()))
+        let chart = LineChart::new(Binding::container(data_for_view.clone()))
             .chart_x_visible_domain(visible_length)
             .chart_x_scroll_position(&scroll_for_view)
             .chart_scrollable_axes(ChartScrollableAxes::horizontal());
@@ -102,12 +102,12 @@ fn line_chart_vertical_drag_updates_scroll_position_binding(ui: UiBuilder) {
     let to = (0.5, 0.25);
     let expected = (bounds.min_y + vertical_drag_domain_delta(visible_length, from.1, to.1))
         .clamp(bounds.min_y, bounds.max_y - visible_length);
-    let scroll_position = Binding::new(0.0_f32);
+    let scroll_position = Binding::container(0.0_f32);
     let data_for_view = data;
     let scroll_for_view = scroll_position.clone();
 
     let mut app = ui.mount_offscreen(move || {
-        let chart = LineChart::new(Binding::new(data_for_view.clone()))
+        let chart = LineChart::new(Binding::container(data_for_view.clone()))
             .chart_y_visible_domain(visible_length)
             .chart_y_scroll_position(&scroll_for_view)
             .chart_scrollable_axes(ChartScrollableAxes::vertical());
@@ -150,7 +150,7 @@ fn line_chart_visible_domain_requires_scroll_position(ui: UiBuilder) {
     let _app = ui.mount(move || {
         chart_surface(
             "line-visible-domain-invalid",
-            LineChart::new(Binding::new(data_for_view.clone())).chart_x_visible_domain(8.0),
+            LineChart::new(Binding::container(data_for_view.clone())).chart_x_visible_domain(8.0),
         )
     });
 }
@@ -158,8 +158,8 @@ fn line_chart_visible_domain_requires_scroll_position(ui: UiBuilder) {
 #[waterui::test(viewport = (320, 320))]
 fn line_chart_reactive_visible_domain_length_triggers_redraw(ui: UiBuilder) {
     let data = point_series();
-    let visible_length = Binding::new(8.0_f32);
-    let x_position = Binding::new(0.0_f32);
+    let visible_length = Binding::container(8.0_f32);
+    let x_position = Binding::container(0.0_f32);
     let data_for_view = data;
     let visible_length_for_view = visible_length.clone();
     let x_position_for_view = x_position.clone();
@@ -167,7 +167,7 @@ fn line_chart_reactive_visible_domain_length_triggers_redraw(ui: UiBuilder) {
     let mut app = ui.mount(move || {
         scroll_shell(
             "line-visible-domain-reactive",
-            LineChart::new(Binding::new(data_for_view.clone()))
+            LineChart::new(Binding::container(data_for_view.clone()))
                 .chart_x_visible_domain(visible_length_for_view.clone())
                 .chart_x_scroll_position(&x_position_for_view),
             scalar_readout("visible", visible_length_for_view.clone()),
@@ -199,7 +199,7 @@ fn line_chart_scrollable_axes_require_visible_domain(ui: UiBuilder) {
     let _app = ui.mount(move || {
         chart_surface(
             "line-scroll-invalid",
-            LineChart::new(Binding::new(data_for_view.clone()))
+            LineChart::new(Binding::container(data_for_view.clone()))
                 .chart_scrollable_axes(ChartScrollableAxes::horizontal()),
         )
     });
@@ -207,8 +207,8 @@ fn line_chart_scrollable_axes_require_visible_domain(ui: UiBuilder) {
 
 #[waterui::test(theme = hydrolysis_m3::Material3::defaults(), viewport = (320, 320))]
 fn scrollable_labelled_line_chart_clamps_position_without_reactive_loop(ui: UiBuilder) {
-    let data = Binding::new(point_series());
-    let x_position = Binding::new(100.0_f32);
+    let data = Binding::container(point_series());
+    let x_position = Binding::container(100.0_f32);
     let data_for_view = data.clone();
     let x_position_for_view = x_position.clone();
 
