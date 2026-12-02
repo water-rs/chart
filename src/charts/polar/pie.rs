@@ -4,7 +4,7 @@ extern crate alloc;
 
 use alloc::vec::Vec;
 
-use nami::{Binding, Signal, signal::IntoComputed};
+use nami::{Binding, Signal, signal::IntoSignal};
 use waterui_core::{Environment, View};
 use waterui_graphics::color::Color;
 
@@ -46,7 +46,7 @@ impl<S: Signal<Output = Vec<DataPoint>>> PieChart<S> {
 
     /// Sets the slice color palette.
     #[must_use]
-    pub fn colors<C: IntoComputed<Color>>(mut self, colors: impl IntoIterator<Item = C>) -> Self {
+    pub fn colors<C: IntoSignal<Color>>(mut self, colors: impl IntoIterator<Item = C>) -> Self {
         self.colors = colors.into_iter().map(into_color).collect();
         self
     }

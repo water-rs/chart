@@ -1,6 +1,6 @@
 //! Depth (order book) chart component.
 
-use nami::{Binding, Signal, signal::IntoComputed};
+use nami::{Binding, Signal, signal::IntoSignal};
 use waterui_core::{Environment, View};
 use waterui_graphics::color::Color;
 
@@ -49,21 +49,21 @@ impl<S: Signal<Output = DepthData>> DepthChart<S> {
 
     /// Sets the bid-side fill color.
     #[must_use]
-    pub fn bid_color(mut self, color: impl IntoComputed<Color>) -> Self {
+    pub fn bid_color(mut self, color: impl IntoSignal<Color>) -> Self {
         self.bid_color = into_color(color);
         self
     }
 
     /// Sets the ask-side fill color.
     #[must_use]
-    pub fn ask_color(mut self, color: impl IntoComputed<Color>) -> Self {
+    pub fn ask_color(mut self, color: impl IntoSignal<Color>) -> Self {
         self.ask_color = into_color(color);
         self
     }
 
     /// Sets both bid and ask colors.
     #[must_use]
-    pub fn colors(mut self, bid: impl IntoComputed<Color>, ask: impl IntoComputed<Color>) -> Self {
+    pub fn colors(mut self, bid: impl IntoSignal<Color>, ask: impl IntoSignal<Color>) -> Self {
         self.bid_color = into_color(bid);
         self.ask_color = into_color(ask);
         self

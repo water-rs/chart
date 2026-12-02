@@ -4,7 +4,7 @@ extern crate alloc;
 
 use alloc::{string::String, vec, vec::Vec};
 use core::num::NonZeroU32;
-use nami::{impl_constant, signal::IntoComputed};
+use nami::{impl_constant, signal::IntoSignal};
 use num_traits::ToPrimitive as _;
 use waterui_graphics::color::{Color, Srgb};
 
@@ -657,7 +657,7 @@ impl BubblePoint {
 
     /// Sets a custom color for this bubble point.
     #[must_use]
-    pub fn color(mut self, color: impl IntoComputed<Color>) -> Self {
+    pub fn color(mut self, color: impl IntoSignal<Color>) -> Self {
         self.color = Some(into_color(color));
         self
     }
@@ -687,7 +687,7 @@ impl RadarSeries {
 
     /// Sets the series color.
     #[must_use]
-    pub fn color(mut self, color: impl IntoComputed<Color>) -> Self {
+    pub fn color(mut self, color: impl IntoSignal<Color>) -> Self {
         self.color = Some(into_color(color));
         self
     }
@@ -984,7 +984,7 @@ impl Default for ColorScale {
 impl ColorScale {
     /// Creates a sequential color scale from one color to another.
     #[must_use]
-    pub fn sequential(from: impl IntoComputed<Color>, to: impl IntoComputed<Color>) -> Self {
+    pub fn sequential(from: impl IntoSignal<Color>, to: impl IntoSignal<Color>) -> Self {
         Self {
             stops: vec![(0.0, into_color(from)), (1.0, into_color(to))],
         }
@@ -993,9 +993,9 @@ impl ColorScale {
     /// Creates a diverging color scale.
     #[must_use]
     pub fn diverging(
-        low: impl IntoComputed<Color>,
-        mid: impl IntoComputed<Color>,
-        high: impl IntoComputed<Color>,
+        low: impl IntoSignal<Color>,
+        mid: impl IntoSignal<Color>,
+        high: impl IntoSignal<Color>,
     ) -> Self {
         Self {
             stops: vec![
@@ -1057,7 +1057,7 @@ impl AreaSeries {
 
     /// Sets the series color.
     #[must_use]
-    pub fn color(mut self, color: impl IntoComputed<Color>) -> Self {
+    pub fn color(mut self, color: impl IntoSignal<Color>) -> Self {
         self.color = Some(into_color(color));
         self
     }
@@ -1314,7 +1314,7 @@ impl Default for GaugeRegion {
 impl GaugeRegion {
     /// Creates a new gauge region.
     #[must_use]
-    pub fn new(threshold: f32, color: impl IntoComputed<Color>) -> Self {
+    pub fn new(threshold: f32, color: impl IntoSignal<Color>) -> Self {
         Self {
             threshold,
             color: into_color(color),

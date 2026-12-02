@@ -6,7 +6,7 @@ use alloc::{rc::Rc, vec, vec::Vec};
 
 use nami::{
     Computed, Signal, SignalExt as _,
-    signal::IntoComputed,
+    signal::IntoSignal,
     watcher::{BoxWatcherGuard, Context, WatcherGuard},
 };
 use waterui_core::Environment;
@@ -19,7 +19,7 @@ const CATEGORICAL_PALETTE_LEN: usize = 6;
 
 /// Converts any color value, theme token, or reactive color signal into a [`Color`].
 #[must_use]
-pub fn into_color(color: impl IntoComputed<Color>) -> Color {
+pub fn into_color(color: impl IntoSignal<Color>) -> Color {
     Color::from_signal(color.into_computed())
 }
 

@@ -2,7 +2,7 @@
 
 use core::f32::consts::PI;
 
-use nami::{Binding, Signal, signal::IntoComputed};
+use nami::{Binding, Signal, signal::IntoSignal};
 use waterui_core::{Environment, View};
 use waterui_graphics::color::Color;
 
@@ -82,21 +82,21 @@ impl<S: Signal<Output = GaugeData>> GaugeChart<S> {
 
     /// Sets the background arc color.
     #[must_use]
-    pub fn background_color(mut self, color: impl IntoComputed<Color>) -> Self {
+    pub fn background_color(mut self, color: impl IntoSignal<Color>) -> Self {
         self.background_color = into_color(color);
         self
     }
 
     /// Sets the active value arc color.
     #[must_use]
-    pub fn value_color(mut self, color: impl IntoComputed<Color>) -> Self {
+    pub fn value_color(mut self, color: impl IntoSignal<Color>) -> Self {
         self.value_color = into_color(color);
         self
     }
 
     /// Sets the needle color.
     #[must_use]
-    pub fn needle_color(mut self, color: impl IntoComputed<Color>) -> Self {
+    pub fn needle_color(mut self, color: impl IntoSignal<Color>) -> Self {
         self.needle_color = into_color(color);
         self
     }

@@ -1,6 +1,6 @@
 //! Bubble chart component.
 
-use nami::{Binding, Signal, signal::IntoComputed};
+use nami::{Binding, Signal, signal::IntoSignal};
 use waterui_core::{Environment, View};
 use waterui_graphics::color::Color;
 
@@ -54,7 +54,7 @@ impl<S: Signal<Output = Vec<BubblePoint>>> BubbleChart<S> {
 
     /// Sets the bubble fill color.
     #[must_use]
-    pub fn color(mut self, color: impl IntoComputed<Color>) -> Self {
+    pub fn color(mut self, color: impl IntoSignal<Color>) -> Self {
         self.color = into_color(color);
         self
     }

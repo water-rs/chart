@@ -58,8 +58,8 @@ fn assert_chart_semantic_flow<T, V, F>(
     V: View + 'static,
     F: Fn(Binding<Option<HitResult<T>>>, Binding<Option<HitResult<T>>>) -> V + 'static,
 {
-    let focused = Binding::new(None::<HitResult<T>>);
-    let selected = Binding::new(None::<HitResult<T>>);
+    let focused = Binding::container(None::<HitResult<T>>);
+    let selected = Binding::container(None::<HitResult<T>>);
     let focused_for_view = focused.clone();
     let selected_for_view = selected.clone();
 
@@ -157,7 +157,7 @@ fn line_chart_xctest_like_focus_and_selection_flow(ui: UiBuilder) {
             )
         },
         move |focused, selected| {
-            LineChart::new(Binding::new(data.clone()))
+            LineChart::new(Binding::container(data.clone()))
                 .chart_focus(&focused)
                 .chart_selection(&selected)
         },
@@ -192,9 +192,9 @@ fn line_chart_axes_reactive_updates_accessibility_labels_when_bounds_change(ui: 
         .next()
         .cloned()
         .expect("reactive axes test requires an updated-only tick label");
-    let chart_data = Binding::new(initial_data.clone());
+    let chart_data = Binding::container(initial_data.clone());
     let chart_data_for_view = chart_data;
-    let bounds = Binding::new(DataBounds::from_points(&initial_data));
+    let bounds = Binding::container(DataBounds::from_points(&initial_data));
     let bounds_for_view = bounds.clone();
 
     let mut app = ui.mount(move || {
@@ -251,7 +251,7 @@ fn bar_chart_xctest_like_focus_and_selection_flow(ui: UiBuilder) {
             )
         },
         move |focused, selected| {
-            BarChart::new(Binding::new(data.clone()))
+            BarChart::new(Binding::container(data.clone()))
                 .chart_focus(&focused)
                 .chart_selection(&selected)
         },
@@ -279,7 +279,7 @@ fn scatter_chart_xctest_like_focus_and_selection_flow(ui: UiBuilder) {
             )
         },
         move |focused, selected| {
-            ScatterChart::new(Binding::new(data.clone()))
+            ScatterChart::new(Binding::container(data.clone()))
                 .radius(6.0)
                 .chart_focus(&focused)
                 .chart_selection(&selected)
@@ -308,7 +308,7 @@ fn bubble_chart_xctest_like_focus_and_selection_flow(ui: UiBuilder) {
             )
         },
         move |focused, selected| {
-            BubbleChart::new(Binding::new(data.clone()))
+            BubbleChart::new(Binding::container(data.clone()))
                 .min_radius(4.0)
                 .max_radius(18.0)
                 .chart_focus(&focused)
@@ -344,7 +344,7 @@ fn candlestick_chart_xctest_like_focus_and_selection_flow(ui: UiBuilder) {
             )
         },
         move |focused, selected| {
-            CandlestickChart::new(Binding::new(data.clone()))
+            CandlestickChart::new(Binding::container(data.clone()))
                 .chart_focus(&focused)
                 .chart_selection(&selected)
         },
@@ -378,7 +378,7 @@ fn depth_chart_xctest_like_focus_and_selection_flow(ui: UiBuilder) {
             )
         },
         move |focused, selected| {
-            DepthChart::new(Binding::new(data.clone()))
+            DepthChart::new(Binding::container(data.clone()))
                 .chart_focus(&focused)
                 .chart_selection(&selected)
         },
@@ -411,7 +411,7 @@ fn area_chart_xctest_like_focus_and_selection_flow(ui: UiBuilder) {
             )
         },
         move |focused, selected| {
-            AreaChart::new(Binding::new(data.clone()))
+            AreaChart::new(Binding::container(data.clone()))
                 .chart_focus(&focused)
                 .chart_selection(&selected)
         },
@@ -439,7 +439,7 @@ fn pie_chart_xctest_like_focus_and_selection_flow(ui: UiBuilder) {
             )
         },
         move |focused, selected| {
-            PieChart::new(Binding::new(data.clone()))
+            PieChart::new(Binding::container(data.clone()))
                 .chart_focus(&focused)
                 .chart_selection(&selected)
         },
@@ -448,7 +448,7 @@ fn pie_chart_xctest_like_focus_and_selection_flow(ui: UiBuilder) {
 
 #[waterui::test(theme = hydrolysis_m3::Material3::defaults(), viewport = (320, 320))]
 fn unlabelled_bar_chart_exposes_summary_in_accessibility_tree(ui: UiBuilder) {
-    let sales = Binding::new(vec![
+    let sales = Binding::container(vec![
         DataPoint::new(0.0, 100.0),
         DataPoint::new(1.0, 150.0),
         DataPoint::new(2.0, 80.0),
@@ -470,7 +470,7 @@ fn chart_axes_tick_formats_apply_to_summary_value(ui: UiBuilder) {
         DataPoint::new(2_500.0, 0.75),
     ];
     let bounds = DataBounds::from_points(&points);
-    let data = Binding::new(points);
+    let data = Binding::container(points);
     let mut app = ui.mount_offscreen(move || {
         BarChart::new(data.clone())
             .axes(bounds)
@@ -499,7 +499,7 @@ fn labelled_bar_chart_exposes_per_mark_elements_and_updates_reactively(ui: UiBui
             "Apr"
         }
     }
-    let sales = Binding::new(vec![
+    let sales = Binding::container(vec![
         DataPoint::new(0.0, 100.0),
         DataPoint::new(1.0, 150.0),
         DataPoint::new(2.0, 80.0),
@@ -577,12 +577,12 @@ fn interactive_labelled_bar_chart_activates_marks_via_accessibility(ui: UiBuilde
             "Mar"
         }
     }
-    let sales = Binding::new(vec![
+    let sales = Binding::container(vec![
         DataPoint::new(0.0, 100.0),
         DataPoint::new(1.0, 150.0),
         DataPoint::new(2.0, 80.0),
     ]);
-    let selected = Binding::new(None::<HitResult<DataPoint>>);
+    let selected = Binding::container(None::<HitResult<DataPoint>>);
     let selected_for_view = selected.clone();
     let mut app = ui.mount_offscreen(move || {
         BarChart::new(sales.clone())
@@ -615,7 +615,7 @@ fn interactive_labelled_bar_chart_activates_marks_via_accessibility(ui: UiBuilde
 #[waterui::test(theme = hydrolysis_m3::Material3::defaults(), viewport = (320, 320))]
 fn labelled_pie_chart_exposes_summary_and_slice_marks(ui: UiBuilder) {
     let segments = ["Direct", "Organic", "Referral"];
-    let data = Binding::new(pie_data());
+    let data = Binding::container(pie_data());
     let mut app = ui.mount_offscreen(move || {
         PieChart::new(data.clone())
             .chart_accessibility_label(move |s: &SliceDatum| {

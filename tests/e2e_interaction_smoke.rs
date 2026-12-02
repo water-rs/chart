@@ -20,8 +20,8 @@ fn chart_labels_are_stable() {
 #[waterui::test(theme = hydrolysis_m3::Material3::defaults(), viewport = (320, 320))]
 fn line_chart_drag_between_updates_selection_smoke(ui: UiBuilder) {
     let data = point_series();
-    let focused = Binding::new(None::<HitResult<waterui_chart::DataPoint>>);
-    let selected = Binding::new(None::<HitResult<waterui_chart::DataPoint>>);
+    let focused = Binding::container(None::<HitResult<waterui_chart::DataPoint>>);
+    let selected = Binding::container(None::<HitResult<waterui_chart::DataPoint>>);
     let data_for_view = data.clone();
     let focused_for_view = focused.clone();
     let selected_for_view = selected.clone();
@@ -31,7 +31,7 @@ fn line_chart_drag_between_updates_selection_smoke(ui: UiBuilder) {
     let to = point_hit_location(&data, to_index);
 
     let mut app = ui.mount_offscreen(move || {
-        let chart = LineChart::new(Binding::new(data_for_view.clone()))
+        let chart = LineChart::new(Binding::container(data_for_view.clone()))
             .chart_focus(&focused_for_view)
             .chart_selection(&selected_for_view);
         let focused_readout = readout_view(
@@ -84,8 +84,8 @@ fn line_chart_drag_between_updates_selection_smoke(ui: UiBuilder) {
 #[waterui::test(theme = hydrolysis_m3::Material3::defaults(), viewport = (320, 320))]
 fn pie_chart_hover_and_tap_coordinate_smoke(ui: UiBuilder) {
     let data = pie_data();
-    let focused = Binding::new(None::<HitResult<waterui_chart::SliceDatum>>);
-    let selected = Binding::new(None::<HitResult<waterui_chart::SliceDatum>>);
+    let focused = Binding::container(None::<HitResult<waterui_chart::SliceDatum>>);
+    let selected = Binding::container(None::<HitResult<waterui_chart::SliceDatum>>);
     let data_for_view = data.clone();
     let focused_for_view = focused.clone();
     let selected_for_view = selected.clone();
@@ -94,7 +94,7 @@ fn pie_chart_hover_and_tap_coordinate_smoke(ui: UiBuilder) {
     let expected = pie_slice_datum(&data, index);
 
     let mut app = ui.mount_offscreen(move || {
-        let chart = PieChart::new(Binding::new(data_for_view.clone()))
+        let chart = PieChart::new(Binding::container(data_for_view.clone()))
             .chart_focus(&focused_for_view)
             .chart_selection(&selected_for_view);
         let focused_readout = readout_view(

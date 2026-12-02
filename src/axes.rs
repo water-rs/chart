@@ -11,7 +11,7 @@ use alloc::{
     vec::Vec,
 };
 
-use nami::signal::IntoComputed;
+use nami::signal::IntoSignal;
 use nami::{Computed, SignalExt, collection::SignalCollection};
 use waterui_accessibility::{AccessibilityLabel, AccessibilityRole};
 use waterui_core::{AnyView, Environment, Metadata, View, id::Identifiable, views::ForEach};
@@ -128,7 +128,7 @@ impl<C> core::fmt::Debug for ChartAxes<C> {
 
 impl<C> ChartAxes<C> {
     /// Creates a new chart axes wrapper.
-    pub(crate) fn new(chart: C, bounds: impl IntoComputed<DataBounds>) -> Self {
+    pub(crate) fn new(chart: C, bounds: impl IntoSignal<DataBounds>) -> Self {
         let bounds = bounds.into_computed();
         Self {
             chart,
@@ -495,7 +495,7 @@ pub trait ChartExt: View + Sized {
     /// BarChart::new(data).axes(bounds)
     /// # }
     /// ```
-    fn axes(self, bounds: impl IntoComputed<DataBounds>) -> ChartAxes<Self> {
+    fn axes(self, bounds: impl IntoSignal<DataBounds>) -> ChartAxes<Self> {
         ChartAxes::new(self, bounds)
     }
 }
