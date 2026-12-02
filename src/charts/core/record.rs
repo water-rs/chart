@@ -26,8 +26,9 @@ use super::{
     canvas::{CartesianFrame, Frame},
     geometry::{
         BubbleRadii, CandleLayout, MapProjection, PLOT_PADDING_RATIO, area_layers, candle_layout,
-        gauge_ring, grid_cell, map_xy, pie_circle, pie_slices, plot_rect, radar_angle,
-        radar_circle, u32_to_f32, u32_to_usize, usize_to_f32,
+        gauge_ring, grid_cell, is_finite_bubble, is_finite_depth, is_finite_point, map_xy,
+        pie_circle, pie_slices, plot_rect, radar_angle, radar_circle, radar_max_value, u32_to_f32,
+        u32_to_usize, usize_to_f32, warn_skipped,
     },
     hit::HitTargets,
 };
@@ -128,13 +129,24 @@ fn line_items(
     }
     let plot = plot_rect(frame.size, PLOT_PADDING_RATIO);
     let bounds = frame.geometry.bounds;
-    let points: Vec<Point> = data
-        .iter()
-        .map(|point| map_xy(plot, bounds, point.x, point.y))
-        .collect();
+    let mut skipped = 0usize;
+    let mut finite_xs = Vec::with_capacity(data.len());
+    let mut points = Vec::with_capacity(data.len());
+    for point in data {
+        if !is_finite_point(*point) {
+            skipped += 1;
+            continue;
+        }
+        finite_xs.push(point.x);
+        points.push(map_xy(plot, bounds, point.x, point.y));
+    }
+    warn_skipped(skipped, "line_items");
+    if points.len() < 2 {
+        return Vec::new();
+    }
     let area = if show_fill {
-        let first = data[0].x;
-        let last = data[data.len() - 1].x;
+        let first = finite_xs[0];
+        let last = finite_xs[finite_xs.len() - 1];
         polygon(points.iter().copied().chain([
             map_xy(plot, bounds, last, bounds.min_y),
             map_xy(plot, bounds, first, bounds.min_y),
@@ -184,15 +196,29 @@ fn bar_items(frame: &CartesianFrame<Vec<DataPoint>, DataPoint>) -> Vec<Keyed<Rec
     let bounds = frame.geometry.bounds;
     let bar_width = (plot.width() / usize_to_f32(data.len())) * 0.7;
     let baseline_y = map_xy(plot, bounds, bounds.min_x, 0.0).y;
-    enumerated(data.iter().map(|point| {
-        let center = map_xy(plot, bounds, point.x, point.y);
-        let top = center.y.min(baseline_y);
-        let bottom = center.y.max(baseline_y);
-        Rect::new(
-            Point::new(bar_width.mul_add(-0.5, center.x), top),
-            Size::new(bar_width.max(1.0), (bottom - top).max(1.0)),
-        )
-    }))
+    let mut skipped = 0usize;
+    let bars = data
+        .iter()
+        .enumerate()
+        .filter_map(|(key, point)| {
+            if !is_finite_point(*point) {
+                skipped += 1;
+                return None;
+            }
+            let center = map_xy(plot, bounds, point.x, point.y);
+            let top = center.y.min(baseline_y);
+            let bottom = center.y.max(baseline_y);
+            Some(Keyed {
+                key,
+                value: Rect::new(
+                    Point::new(bar_width.mul_add(-0.5, center.x), top),
+                    Size::new(bar_width.max(1.0), (bottom - top).max(1.0)),
+                ),
+            })
+        })
+        .collect();
+    warn_skipped(skipped, "bar_items");
+    bars
 }
 
 pub fn record_bar(
@@ -215,12 +241,24 @@ fn scatter_items(
 ) -> Vec<Keyed<Circle>> {
     let plot = plot_rect(frame.size, PLOT_PADDING_RATIO);
     let bounds = frame.geometry.bounds;
-    enumerated(
-        frame
-            .data
-            .iter()
-            .map(|point| Circle::new(map_xy(plot, bounds, point.x, point.y), radius)),
-    )
+    let mut skipped = 0usize;
+    let dots = frame
+        .data
+        .iter()
+        .enumerate()
+        .filter_map(|(key, point)| {
+            if !is_finite_point(*point) {
+                skipped += 1;
+                return None;
+            }
+            Some(Keyed {
+                key,
+                value: Circle::new(map_xy(plot, bounds, point.x, point.y), radius),
+            })
+        })
+        .collect();
+    warn_skipped(skipped, "scatter_items");
+    dots
 }
 
 pub fn record_scatter(
@@ -254,16 +292,31 @@ fn bubble_items(
     let plot = plot_rect(frame.size, PLOT_PADDING_RATIO);
     let bounds = frame.geometry.bounds;
     let radii = BubbleRadii::new(&frame.data, min_radius, max_radius);
-    enumerated(
-        frame
-            .data
-            .iter()
-            .zip(colors)
-            .map(|(point, color)| BubbleItem {
-                circle: Circle::new(map_xy(plot, bounds, point.x, point.y), radii.radius(point)),
-                color: color.with_alpha((color.components[3] * opacity).clamp(0.0, 1.0)),
-            }),
-    )
+    let mut skipped = 0usize;
+    let bubbles = frame
+        .data
+        .iter()
+        .zip(colors)
+        .enumerate()
+        .filter_map(|(key, (point, color))| {
+            if !is_finite_bubble(point) {
+                skipped += 1;
+                return None;
+            }
+            Some(Keyed {
+                key,
+                value: BubbleItem {
+                    circle: Circle::new(
+                        map_xy(plot, bounds, point.x, point.y),
+                        radii.radius(point),
+                    ),
+                    color: color.with_alpha((color.components[3] * opacity).clamp(0.0, 1.0)),
+                },
+            })
+        })
+        .collect();
+    warn_skipped(skipped, "bubble_items");
+    bubbles
 }
 
 pub fn record_bubble(
@@ -321,29 +374,43 @@ fn candle_items(
     let bounds = frame.geometry.bounds;
     let candle_width = (plot.width() / usize_to_f32(data.len()) * 0.65).max(1.0);
     let epoch = candle_epoch(data);
-    enumerated(data.iter().map(|candle| {
-        let CandleLayout {
-            x,
-            high,
-            low,
-            open,
-            close,
-        } = candle_layout(plot, bounds, candle, epoch);
-        let top = open.min(close);
-        let bottom = open.max(close);
-        CandleItem {
-            wick: Line::new(Point::new(x, high), Point::new(x, low)),
-            body: Rect::new(
-                Point::new(candle_width.mul_add(-0.5, x), top),
-                Size::new(candle_width, (bottom - top).max(1.0)),
-            ),
-            color: if candle.close >= candle.open {
-                bullish
-            } else {
-                bearish
-            },
-        }
-    }))
+    let mut skipped = 0usize;
+    let candles = data
+        .iter()
+        .enumerate()
+        .filter_map(|(key, candle)| {
+            if !candle.is_finite_for_epoch(epoch) {
+                skipped += 1;
+                return None;
+            }
+            let CandleLayout {
+                x,
+                high,
+                low,
+                open,
+                close,
+            } = candle_layout(plot, bounds, candle, epoch);
+            let top = open.min(close);
+            let bottom = open.max(close);
+            Some(Keyed {
+                key,
+                value: CandleItem {
+                    wick: Line::new(Point::new(x, high), Point::new(x, low)),
+                    body: Rect::new(
+                        Point::new(candle_width.mul_add(-0.5, x), top),
+                        Size::new(candle_width, (bottom - top).max(1.0)),
+                    ),
+                    color: if candle.close >= candle.open {
+                        bullish
+                    } else {
+                        bearish
+                    },
+                },
+            })
+        })
+        .collect();
+    warn_skipped(skipped, "candle_items");
+    candles
 }
 
 pub fn record_candlestick(
@@ -386,9 +453,21 @@ fn depth_items(
 ) -> Vec<Keyed<DepthLayer>> {
     let plot = plot_rect(frame.size, PLOT_PADDING_RATIO);
     let bounds = frame.geometry.bounds;
-    let layer = |levels: &[DepthLevel], color: WorkingColor| {
-        let (first, last) = (levels.first()?, levels.last()?);
-        let curve: Vec<Point> = levels
+    let mut skipped = 0usize;
+    let mut layer = |levels: &[DepthLevel], color: WorkingColor| {
+        let finite: Vec<DepthLevel> = levels
+            .iter()
+            .copied()
+            .filter(|level| {
+                let ok = is_finite_depth(*level);
+                if !ok {
+                    skipped += 1;
+                }
+                ok
+            })
+            .collect();
+        let (first, last) = (finite.first()?, finite.last()?);
+        let curve: Vec<Point> = finite
             .iter()
             .map(|level| map_xy(plot, bounds, level.price, level.cumulative_volume))
             .collect();
@@ -402,13 +481,15 @@ fn depth_items(
             color,
         })
     };
-    [
+    let items = [
         (0, layer(&frame.data.bids, bid)),
         (1, layer(&frame.data.asks, ask)),
     ]
     .into_iter()
     .filter_map(|(key, layer)| layer.map(|value| Keyed { key, value }))
-    .collect()
+    .collect();
+    warn_skipped(skipped, "depth_items");
+    items
 }
 
 pub fn record_depth(
@@ -464,18 +545,20 @@ fn area_items(
         .into_iter()
         .zip(colors)
         .enumerate()
-        .filter(|(_, ((base, _), _))| !base.is_empty())
-        .map(|(key, ((base, top), &color))| {
-            let edge = |values: &[f32]| -> Vec<Point> {
-                data.x_values
-                    .iter()
-                    .zip(values)
-                    .map(|(x, y)| map_xy(plot, bounds, *x, *y))
-                    .collect()
-            };
-            let top_edge = edge(&top);
-            let base_edge = edge(&base);
-            Keyed {
+        .filter_map(|(key, ((base, top), &color))| {
+            let mut top_edge = Vec::with_capacity(base.len());
+            let mut base_edge = Vec::with_capacity(base.len());
+            for ((&x, &b), &t) in data.x_values.iter().zip(&base).zip(&top) {
+                if !x.is_finite() || !b.is_finite() || !t.is_finite() {
+                    continue;
+                }
+                top_edge.push(map_xy(plot, bounds, x, t));
+                base_edge.push(map_xy(plot, bounds, x, b));
+            }
+            if top_edge.is_empty() {
+                return None;
+            }
+            Some(Keyed {
                 key,
                 value: AreaLayer {
                     fill: polygon(top_edge.iter().copied().chain(base_edge.into_iter().rev())),
@@ -485,7 +568,7 @@ fn area_items(
                     ),
                     line_color: color,
                 },
-            }
+            })
         })
         .collect()
 }
@@ -652,19 +735,41 @@ fn gauge_arcs(
     let background = colors[0];
     let value_color = colors[1];
     let mut arcs = vec![arc(style.start_angle, style.end_angle, background)];
-    if data.regions.is_empty() {
+    if data.regions.is_empty()
+        || !data.min_value.is_finite()
+        || !data.max_value.is_finite()
+        || data.max_value <= data.min_value
+    {
+        if !data.regions.is_empty() {
+            tracing::warn!(
+                min_value = data.min_value,
+                max_value = data.max_value,
+                "a gauge with regions requires finite max_value > min_value; drawing value arc"
+            );
+        }
         let value_end = span.mul_add(data.normalized_value(), style.start_angle);
         arcs.push(arc(style.start_angle, value_end, value_color));
     } else {
-        let value_span = data.max_value - data.min_value;
-        assert!(
-            value_span.is_finite() && value_span > 0.0,
-            "a gauge with regions requires finite max_value > min_value"
-        );
+        let value_span = f64::from(data.max_value) - f64::from(data.min_value);
         let mut last_threshold = data.min_value;
+        let mut skipped_regions = 0usize;
         for (region, &color) in data.regions.iter().zip(&colors[2..]) {
-            let start_t = ((last_threshold - data.min_value) / value_span).clamp(0.0, 1.0);
-            let end_t = ((region.threshold - data.min_value) / value_span).clamp(0.0, 1.0);
+            if region.threshold.is_nan() {
+                skipped_regions += 1;
+                continue;
+            }
+            #[expect(
+                clippy::cast_possible_truncation,
+                reason = "clamped region threshold ratio in 0.0..=1.0 narrows cleanly to f32"
+            )]
+            let start_t = ((f64::from(last_threshold) - f64::from(data.min_value)) / value_span)
+                .clamp(0.0, 1.0) as f32;
+            #[expect(
+                clippy::cast_possible_truncation,
+                reason = "clamped region threshold ratio in 0.0..=1.0 narrows cleanly to f32"
+            )]
+            let end_t = ((f64::from(region.threshold) - f64::from(data.min_value)) / value_span)
+                .clamp(0.0, 1.0) as f32;
             arcs.push(arc(
                 span.mul_add(start_t, style.start_angle),
                 span.mul_add(end_t, style.start_angle),
@@ -672,6 +777,7 @@ fn gauge_arcs(
             ));
             last_threshold = region.threshold;
         }
+        warn_skipped(skipped_regions, "gauge_arcs");
     }
     enumerated(arcs)
 }
@@ -809,24 +915,39 @@ fn radar_series(
     }
     let (center, radius) = radar_circle(frame.size);
     let axis_count = u32_to_usize(data.axis_count);
-    let max_value = data.max_value.max(1.0);
-    data.series
+    let max_value = radar_max_value(data);
+    let mut skipped = 0usize;
+    let items = data
+        .series
         .iter()
         .zip(colors)
         .enumerate()
         .filter(|(_, (series, _))| series.values.len() >= axis_count)
-        .map(|(key, (series, &color))| Keyed {
-            key,
-            value: RadarSeriesItem {
-                polygon: polygon((0..axis_count).map(|axis| {
-                    let ratio = (series.values[axis] / max_value).clamp(0.0, 1.0);
-                    polar(center, radius * ratio, radar_angle(axis, axis_count))
-                })),
-                color,
-                fill_alpha: (fill_opacity * color.components[3]).clamp(0.0, 1.0),
-            },
+        .filter_map(|(key, (series, &color))| {
+            let mut vertices = Vec::with_capacity(axis_count);
+            for (axis, &value) in series.values.iter().enumerate().take(axis_count) {
+                if !value.is_finite() {
+                    skipped += 1;
+                    continue;
+                }
+                let ratio = (value / max_value).clamp(0.0, 1.0);
+                vertices.push(polar(center, radius * ratio, radar_angle(axis, axis_count)));
+            }
+            if vertices.len() < 3 {
+                return None;
+            }
+            Some(Keyed {
+                key,
+                value: RadarSeriesItem {
+                    polygon: polygon(vertices),
+                    color,
+                    fill_alpha: (fill_opacity * color.components[3]).clamp(0.0, 1.0),
+                },
+            })
         })
-        .collect()
+        .collect();
+    warn_skipped(skipped, "radar_series");
+    items
 }
 
 pub fn record_radar(
@@ -910,20 +1031,28 @@ fn heat_cells(
     }
     let plot = plot_rect(size, PLOT_PADDING_RATIO);
     let cols_n = u32_to_usize(cols);
-    (0..u32_to_usize(rows))
+    let mut skipped = 0usize;
+    let cells = (0..u32_to_usize(rows))
         .flat_map(|row| (0..cols_n).map(move |col| (row, col)))
-        .map(|(row, col)| {
+        .filter_map(|(row, col)| {
             let key = row * cols_n + col;
-            let color = scale.color_at(values[key], range.0, range.1);
-            Keyed {
+            let value = values[key];
+            if !value.is_finite() {
+                skipped += 1;
+                return None;
+            }
+            let color = scale.color_at(value, range.0, range.1);
+            Some(Keyed {
                 key,
                 value: Cell {
                     rect: grid_cell(plot, rows, cols, row, col),
                     color: color.with_alpha((color.components[3] * alpha).clamp(0.0, 1.0)),
                 },
-            }
+            })
         })
-        .collect()
+        .collect();
+    warn_skipped(skipped, "heat_cells");
+    cells
 }
 
 fn record_cells(cx: &mut Cx, cells: Computed<Vec<Keyed<Cell>>>) {
@@ -997,11 +1126,17 @@ fn contour_levels(
     let plot = plot_rect(frame.size, PLOT_PADDING_RATIO);
     let step_x = plot.width() / u32_to_f32(data.cols - 1);
     let step_y = plot.height() / u32_to_f32(data.rows - 1);
+    let mut skipped = 0usize;
 
-    data.levels
+    let levels = data
+        .levels
         .iter()
         .enumerate()
         .filter_map(|(key, &level)| {
+            if !level.is_finite() {
+                skipped += 1;
+                return None;
+            }
             let mut path = Path::builder();
             let mut has_segment = false;
 
@@ -1016,6 +1151,11 @@ fn contour_levels(
                     let v10 = data.values[i10];
                     let v01 = data.values[i01];
                     let v11 = data.values[i11];
+                    if !v00.is_finite() || !v10.is_finite() || !v01.is_finite() || !v11.is_finite()
+                    {
+                        skipped += 1;
+                        continue;
+                    }
 
                     let p00 = Point::new(
                         u32_to_f32(col).mul_add(step_x, plot.min_x()),
@@ -1061,7 +1201,9 @@ fn contour_levels(
                 },
             })
         })
-        .collect()
+        .collect();
+    warn_skipped(skipped, "contour_levels");
+    levels
 }
 
 pub fn record_contour(
@@ -1128,23 +1270,38 @@ fn choropleth_regions(
         .expect("resolved choropleth colors include fallback");
     let scale = ResolvedColorScale::from_parts(&positions, &colors[..positions.len()], fallback);
     let projection = MapProjection::new(frame.size, data);
-    data.polygons
+    let mut skipped = 0usize;
+    let regions = data
+        .polygons
         .iter()
         .enumerate()
-        .filter(|(_, polygon)| polygon.vertices.len() >= 3)
-        .map(|(key, region)| Keyed {
-            key,
-            value: Region {
-                path: polygon(
-                    region
-                        .vertices
-                        .iter()
-                        .map(|vertex| projection.point(*vertex)),
-                ),
-                color: scale.color_at(region.value, data.min_value, data.max_value),
-            },
+        .filter_map(|(key, region)| {
+            let vertices: Vec<Point> = region
+                .vertices
+                .iter()
+                .filter_map(|vertex| {
+                    if vertex[0].is_finite() && vertex[1].is_finite() {
+                        Some(projection.point(*vertex))
+                    } else {
+                        skipped += 1;
+                        None
+                    }
+                })
+                .collect();
+            if vertices.len() < 3 {
+                return None;
+            }
+            Some(Keyed {
+                key,
+                value: Region {
+                    path: polygon(vertices),
+                    color: scale.color_at(region.value, data.min_value, data.max_value),
+                },
+            })
         })
-        .collect()
+        .collect();
+    warn_skipped(skipped, "choropleth_regions");
+    regions
 }
 
 pub fn record_choropleth(
@@ -1225,6 +1382,164 @@ mod tests {
         assert_eq!(
             scale.color_at(1.0, 0.0, 1.0),
             WorkingColor::from(Srgb::from_hex("#FDE725"))
+        );
+    }
+
+    #[test]
+    fn cartesian_and_polar_items_skip_non_finite_values() {
+        use crate::charts::core::geometry::{
+            area_bounds, area_geometry, bar_bounds, bubble_bounds, bubble_geometry,
+            candlestick_bounds, candlestick_geometry, depth_bounds, depth_geometry, point_bounds,
+            point_geometry, radar_geometry,
+        };
+        use crate::data::{AreaSeries, DepthLevel, RadarSeries};
+
+        let size = Size::new(200.0, 100.0);
+        let points = vec![
+            DataPoint::new(f32::NAN, 10.0),
+            DataPoint::new(1.0, f32::INFINITY),
+            DataPoint::new(2.0, 5.0),
+            DataPoint::new(3.0, 15.0),
+        ];
+        let p_bounds = point_bounds(&points);
+        let line_frame = Frame {
+            data: points.clone(),
+            geometry: point_geometry(size, &points, p_bounds, 8.0),
+            size,
+        };
+        assert_eq!(line_items(&line_frame, true).len(), 1);
+        assert_eq!(bar_items(&line_frame).len(), 2);
+        assert_eq!(scatter_items(&line_frame, 4.0).len(), 2);
+
+        let all_bad_line = Frame {
+            data: vec![
+                DataPoint::new(f32::NAN, 1.0),
+                DataPoint::new(2.0, f32::INFINITY),
+            ],
+            geometry: point_geometry(size, &[], point_bounds(&[]), 8.0),
+            size,
+        };
+        assert_eq!(line_items(&all_bad_line, true), Vec::new());
+
+        let bubbles = vec![
+            BubblePoint::new(1.0, 2.0, f32::NAN),
+            BubblePoint::new(3.0, 4.0, 10.0),
+        ];
+        let b_bounds = bubble_bounds(&bubbles);
+        let b_frame = Frame {
+            data: bubbles.clone(),
+            geometry: bubble_geometry(size, &bubbles, b_bounds, 4.0, 12.0),
+            size,
+        };
+        let colors = vec![WorkingColor::from(Srgb::new(1.0, 0.0, 0.0)); 2];
+        assert_eq!(bubble_items(&b_frame, &colors, 4.0, 12.0, 0.8).len(), 1);
+
+        let candles = vec![
+            Candle::new(f64::NAN, 1.0, 2.0, 0.5, 1.5, 1.0),
+            Candle::new(60.0, 1.0, 3.0, 0.5, 2.0, 1.0),
+        ];
+        let c_bounds = candlestick_bounds(&candles);
+        let candle_frame = Frame {
+            data: candles.clone(),
+            geometry: candlestick_geometry(size, &candles, c_bounds),
+            size,
+        };
+        let white = WorkingColor::from(Srgb::new(1.0, 1.0, 1.0));
+        assert_eq!(candle_items(&candle_frame, white, white).len(), 1);
+
+        let depth = DepthData::new(
+            vec![DepthLevel::new(f32::NAN, 1.0), DepthLevel::new(10.0, 2.0)],
+            vec![DepthLevel::new(f32::INFINITY, 1.0)],
+        );
+        let d_bounds = depth_bounds(&depth);
+        let depth_frame = Frame {
+            data: depth.clone(),
+            geometry: depth_geometry(size, &depth, d_bounds),
+            size,
+        };
+        assert_eq!(depth_items(&depth_frame, white, white).len(), 1);
+
+        let area = AreaData::new(vec![0.0, 1.0, f32::NAN])
+            .series(AreaSeries::new("s1", vec![2.0, f32::INFINITY, 3.0]))
+            .series(AreaSeries::new("s2", vec![1.0, 4.0, 5.0]));
+        let a_bounds = area_bounds(&area);
+        let area_frame = Frame {
+            data: area.clone(),
+            geometry: area_geometry(size, &area, a_bounds),
+            size,
+        };
+        assert_eq!(area_items(&area_frame, &[white, white]).len(), 2);
+
+        let radar = RadarData::new(4)
+            .series(RadarSeries::new("good", vec![1.0, f32::NAN, 2.0, 3.0]))
+            .series(RadarSeries::new(
+                "too_few",
+                vec![1.0, f32::NAN, f32::INFINITY, 2.0],
+            ));
+        let radar_frame = Frame {
+            data: radar.clone(),
+            geometry: radar_geometry(size, &radar),
+            size,
+        };
+        assert_eq!(radar_series(&radar_frame, &[white, white], 0.3).len(), 1);
+        let _ = bar_bounds(&points);
+    }
+
+    #[test]
+    fn gauge_density_and_geo_items_skip_non_finite_values() {
+        use crate::charts::core::geometry::{
+            choropleth_geometry, contour_geometry, gauge_geometry,
+        };
+        use crate::data::{GaugeRegion, GeoPolygon};
+        use waterui_graphics::color::Color;
+
+        let size = Size::new(200.0, 100.0);
+        let white = WorkingColor::from(Srgb::new(1.0, 1.0, 1.0));
+
+        // Gauge with invalid min/max + regions must not panic.
+        let mut bad_gauge = GaugeData::new(50.0, 0.0, 100.0)
+            .region(GaugeRegion::new(f32::NAN, Color::accent()))
+            .region(GaugeRegion::new(75.0, Color::accent()));
+        bad_gauge.min_value = f32::NAN;
+        let gauge_frame = Frame {
+            data: bad_gauge.clone(),
+            geometry: gauge_geometry(size, &bad_gauge, -2.0, 2.0, 0.3, 0.45),
+            size,
+        };
+        let style = GaugeStyle {
+            start_angle: -2.0,
+            end_angle: 2.0,
+            inner_radius: 0.3,
+            outer_radius: 0.45,
+        };
+        assert_eq!(gauge_arcs(&gauge_frame, style, &[white; 4]).len(), 2);
+
+        let scale = ResolvedColorScale::from_parts(&[0.0, 1.0], &[white, white], white);
+        assert_eq!(
+            heat_cells(size, 1, 2, &[f32::NAN, 1.0], (0.0, 1.0), &scale, 1.0).len(),
+            1
+        );
+
+        let contour = ContourData::new(2, 2, vec![f32::NAN, 0.0, 1.0, 2.0], 2);
+        let contour_frame = Frame {
+            data: contour.clone(),
+            geometry: contour_geometry(size, &contour),
+            size,
+        };
+        assert_eq!(contour_levels(&contour_frame, &scale), Vec::new());
+
+        let choropleth = ChoroplethData::new(vec![
+            GeoPolygon::new(0, 1.0, vec![[f32::NAN, 0.0], [1.0, 0.0], [1.0, 1.0]]),
+            GeoPolygon::new(1, 2.0, vec![[0.0, 0.0], [2.0, 0.0], [1.0, 2.0]]),
+        ]);
+        let choropleth_frame = Frame {
+            data: choropleth.clone(),
+            geometry: choropleth_geometry(size, &choropleth),
+            size,
+        };
+        assert_eq!(
+            choropleth_regions(&choropleth_frame, &[white, white, white, white, white]).len(),
+            1
         );
     }
 }

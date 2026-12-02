@@ -554,7 +554,7 @@ fn resolve_axis_window(
 
     let visible_length = raw_length.min(total_length);
     let max_start = base_max - visible_length;
-    let start = if max_start <= base_min {
+    let start = if max_start <= base_min || !requested_position.is_finite() {
         base_min
     } else {
         requested_position.clamp(base_min, max_start)
