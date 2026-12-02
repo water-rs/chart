@@ -97,6 +97,12 @@ impl AxisConfig {
         self.label.as_ref()
     }
 
+    /// Returns the tick label format.
+    #[must_use]
+    pub const fn tick_format(&self) -> &TickFormat {
+        &self.format
+    }
+
     /// Computes nice tick values for given bounds.
     #[must_use]
     pub fn compute_ticks(&self, min: f32, max: f32) -> Vec<Tick> {
@@ -149,10 +155,7 @@ impl AxisConfig {
     fn format_tick(&self, value: f32, step: f32) -> Str {
         match &self.format {
             TickFormat::Auto => format_auto(value, step),
-            TickFormat::Fixed(decimals) => format!("{:.1$}", value, *decimals).into(),
-            TickFormat::SI => format_si(value),
-            TickFormat::Percent => format!("{:.0}%", value * 100.0).into(),
-            TickFormat::Custom(formatter) => formatter(value),
+            other => other.format(value),
         }
     }
 }
@@ -176,6 +179,21 @@ pub enum TickFormat {
     Percent,
     /// Custom formatter function.
     Custom(Arc<dyn Fn(f32) -> Str + Send + Sync>),
+}
+
+impl TickFormat {
+    /// Formats a scalar value according to this format without tick-step rounding.
+    #[must_use]
+    pub fn format(&self, value: f32) -> Str {
+        let value = if value == 0.0 { 0.0 } else { value };
+        match self {
+            Self::Auto => format_scalar_auto(value),
+            Self::Fixed(decimals) => format!("{value:.decimals$}").into(),
+            Self::SI => format_si(value),
+            Self::Percent => format!("{:.0}%", value * 100.0).into(),
+            Self::Custom(formatter) => formatter(value),
+        }
+    }
 }
 
 impl core::fmt::Debug for TickFormat {
@@ -277,6 +295,28 @@ fn format_auto(value: f32, step: f32) -> Str {
     }
 }
 
+fn format_scalar_auto(value: f32) -> Str {
+    if !value.is_finite() {
+        return format!("{value}").into();
+    }
+    if value.fract() == 0.0 && value.abs() < 1e7 {
+        return format!("{value:.0}").into();
+    }
+    if value.abs() < 1e-4 || value.abs() >= 1e7 {
+        return format!("{value}").into();
+    }
+    let mut formatted = format!("{value:.4}");
+    if formatted.contains('.') {
+        while formatted.ends_with('0') {
+            formatted.pop();
+        }
+        if formatted.ends_with('.') {
+            formatted.pop();
+        }
+    }
+    formatted.into()
+}
+
 /// Formats a value with SI prefixes (K, M, B, T).
 fn format_si(value: f32) -> Str {
     let abs = value.abs();
@@ -340,5 +380,17 @@ mod tests {
         let config = AxisConfig::new();
         let ticks = config.compute_ticks(50.0, 50.0);
         assert_eq!(ticks, Vec::new());
+    }
+
+    #[test]
+    fn test_tick_format_scalar() {
+        assert_eq!(TickFormat::Auto.format(-0.0), "0");
+        assert_eq!(TickFormat::Auto.format(42.0), "42");
+        assert_eq!(TickFormat::Auto.format(12.5), "12.5");
+        assert_eq!(TickFormat::Fixed(2).format(3.1), "3.10");
+        assert_eq!(TickFormat::SI.format(1_500.0), "1.5K");
+        assert_eq!(TickFormat::Percent.format(0.75), "75%");
+        let custom = TickFormat::Custom(Arc::new(|v| format!("${v:.0}").into()));
+        assert_eq!(custom.format(99.0), "$99");
     }
 }

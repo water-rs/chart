@@ -4,7 +4,8 @@ use nami::{Binding, Signal};
 use waterui_core::{Environment, View};
 
 use crate::charts::canvas::{
-    area_bounds, area_geometry, interactive_cartesian_signal_canvas, record_area,
+    ChartAccessibilitySpec, area_bounds, area_geometry, format_area_datum,
+    interactive_cartesian_signal_canvas, record_area, summarize_area,
 };
 use crate::composition::ChartComposition;
 use crate::data::AreaData;
@@ -68,6 +69,11 @@ impl<S: Signal<Output = AreaData> + Clone + 'static> View for AreaChart<S> {
             self.cartesian_selection,
             self.cartesian_viewport,
             self.composition,
+            ChartAccessibilitySpec {
+                kind: "Area chart",
+                summarize: summarize_area,
+                format_datum: format_area_datum,
+            },
         )
     }
 }

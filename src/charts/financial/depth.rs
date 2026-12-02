@@ -5,7 +5,8 @@ use waterui_core::{Environment, View};
 use waterui_graphics::color::Color;
 
 use crate::charts::canvas::{
-    depth_bounds, depth_geometry, interactive_cartesian_signal_canvas, record_depth,
+    ChartAccessibilitySpec, depth_bounds, depth_geometry, format_depth_datum,
+    interactive_cartesian_signal_canvas, record_depth, summarize_depth,
 };
 use crate::composition::ChartComposition;
 use crate::data::DepthData;
@@ -97,6 +98,11 @@ impl<S: Signal<Output = DepthData> + Clone + 'static> View for DepthChart<S> {
             self.cartesian_selection,
             self.cartesian_viewport,
             self.composition,
+            ChartAccessibilitySpec {
+                kind: "Depth chart",
+                summarize: summarize_depth,
+                format_datum: format_depth_datum,
+            },
         )
     }
 }

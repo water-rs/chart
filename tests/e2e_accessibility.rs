@@ -5,11 +5,11 @@ mod support;
 use std::collections::BTreeSet;
 use std::time::Duration;
 
-use waterui::{Binding, Signal as _, View};
+use waterui::{Binding, Signal as _, View, ViewExt as _, prelude::text};
 use waterui_chart::{
     AreaChart, AreaDatum, AxisConfig, BarChart, BubbleChart, BubblePoint, Candle, CandlestickChart,
     ChartExt, DataBounds, DataPoint, DepthChart, DepthDatum, DepthSide, HitResult, LineChart,
-    PieChart, ScatterChart, SliceDatum,
+    PieChart, ScatterChart, SliceDatum, TickFormat,
 };
 use waterui_testing::{Role, UiBuilder};
 
@@ -444,4 +444,197 @@ fn pie_chart_xctest_like_focus_and_selection_flow(ui: UiBuilder) {
                 .chart_selection(&selected)
         },
     );
+}
+
+#[waterui::test(theme = hydrolysis_m3::Material3::defaults(), viewport = (320, 320))]
+fn unlabelled_bar_chart_exposes_summary_in_accessibility_tree(ui: UiBuilder) {
+    let sales = Binding::new(vec![
+        DataPoint::new(0.0, 100.0),
+        DataPoint::new(1.0, 150.0),
+        DataPoint::new(2.0, 80.0),
+    ]);
+    let mut app = ui.mount_offscreen(move || BarChart::new(sales.clone()).size(240.0, 180.0));
+
+    app.query()
+        .role(Role::IMAGE)
+        .label("Bar chart")
+        .value("1 series, x: 0 to 2, y: 80 to 150")
+        .assert_exists();
+}
+
+#[waterui::test(theme = hydrolysis_m3::Material3::defaults(), viewport = (320, 320))]
+fn chart_axes_tick_formats_apply_to_summary_value(ui: UiBuilder) {
+    let points = vec![
+        DataPoint::new(0.0, 0.25),
+        DataPoint::new(1_000.0, 0.5),
+        DataPoint::new(2_500.0, 0.75),
+    ];
+    let bounds = DataBounds::from_points(&points);
+    let data = Binding::new(points);
+    let mut app = ui.mount_offscreen(move || {
+        BarChart::new(data.clone())
+            .axes(bounds)
+            .x_axis(AxisConfig::new().format(TickFormat::SI))
+            .y_axis(AxisConfig::new().format(TickFormat::Percent))
+            .size(280.0, 200.0)
+    });
+
+    app.query()
+        .role(Role::IMAGE)
+        .label("Bar chart")
+        .value("1 series, x: 0.00 to 2.5K, y: 25% to 75%")
+        .assert_exists();
+}
+
+#[waterui::test(theme = hydrolysis_m3::Material3::defaults(), viewport = (320, 320))]
+fn labelled_bar_chart_exposes_per_mark_elements_and_updates_reactively(ui: UiBuilder) {
+    fn month_label(d: DataPoint) -> &'static str {
+        if d.x < 0.5 {
+            "Jan"
+        } else if d.x < 1.5 {
+            "Feb"
+        } else if d.x < 2.5 {
+            "Mar"
+        } else {
+            "Apr"
+        }
+    }
+    let sales = Binding::new(vec![
+        DataPoint::new(0.0, 100.0),
+        DataPoint::new(1.0, 150.0),
+        DataPoint::new(2.0, 80.0),
+    ]);
+    let sales_for_view = sales.clone();
+    let mut app = ui.mount_offscreen(move || {
+        BarChart::new(sales_for_view.clone())
+            .chart_accessibility_label(move |d: &DataPoint| text!("{m}", m = month_label(*d)))
+            .a11y_label("Sales")
+            .size(240.0, 180.0)
+    });
+
+    app.query()
+        .role(Role::GROUP)
+        .label("Sales")
+        .value("1 series, x: 0 to 2, y: 80 to 150")
+        .assert_exists();
+    let jan = app
+        .query()
+        .role(Role::LABEL)
+        .label("Jan")
+        .value("100")
+        .single();
+    let feb = app
+        .query()
+        .role(Role::LABEL)
+        .label("Feb")
+        .value("150")
+        .single();
+    let mar = app
+        .query()
+        .role(Role::LABEL)
+        .label("Mar")
+        .value("80")
+        .single();
+    assert!(jan.bounds().width() > 0.0 && jan.bounds().height() > 0.0);
+    assert!(feb.bounds().x() > jan.bounds().x());
+    assert!(mar.bounds().x() > feb.bounds().x());
+
+    sales.set(vec![
+        DataPoint::new(0.0, 120.0),
+        DataPoint::new(1.0, 150.0),
+        DataPoint::new(2.0, 80.0),
+        DataPoint::new(3.0, 210.0),
+    ]);
+
+    assert!(
+        app.query()
+            .role(Role::GROUP)
+            .label("Sales")
+            .value("1 series, x: 0 to 3, y: 80 to 210")
+            .wait_for_existence(Duration::from_millis(500)),
+        "expected updated summary value after reactive data change"
+    );
+    app.query()
+        .role(Role::LABEL)
+        .label("Jan")
+        .value("120")
+        .assert_exists();
+    app.query()
+        .role(Role::LABEL)
+        .label("Apr")
+        .value("210")
+        .assert_exists();
+}
+
+#[waterui::test(theme = hydrolysis_m3::Material3::defaults(), viewport = (320, 320))]
+fn interactive_labelled_bar_chart_activates_marks_via_accessibility(ui: UiBuilder) {
+    fn month_label(d: DataPoint) -> &'static str {
+        if d.x < 0.5 {
+            "Jan"
+        } else if d.x < 1.5 {
+            "Feb"
+        } else {
+            "Mar"
+        }
+    }
+    let sales = Binding::new(vec![
+        DataPoint::new(0.0, 100.0),
+        DataPoint::new(1.0, 150.0),
+        DataPoint::new(2.0, 80.0),
+    ]);
+    let selected = Binding::new(None::<HitResult<DataPoint>>);
+    let selected_for_view = selected.clone();
+    let mut app = ui.mount_offscreen(move || {
+        BarChart::new(sales.clone())
+            .chart_selection(&selected_for_view)
+            .chart_accessibility_label(move |d: &DataPoint| text!("{m}", m = month_label(*d)))
+            .a11y_label("Sales")
+            .size(240.0, 180.0)
+    });
+
+    app.query().role(Role::GROUP).label("Sales").assert_exists();
+    app.query()
+        .role(Role::BUTTON)
+        .label("Feb")
+        .value("150")
+        .selected(false)
+        .tap();
+
+    let hit = selected
+        .snapshot()
+        .expect("activating a mark must update chart_selection");
+    assert_eq!(hit.index, 1);
+    assert_eq!(hit.value, DataPoint::new(1.0, 150.0));
+    app.query()
+        .role(Role::BUTTON)
+        .label("Feb")
+        .selected(true)
+        .assert_exists();
+}
+
+#[waterui::test(theme = hydrolysis_m3::Material3::defaults(), viewport = (320, 320))]
+fn labelled_pie_chart_exposes_summary_and_slice_marks(ui: UiBuilder) {
+    let segments = ["Direct", "Organic", "Referral"];
+    let data = Binding::new(pie_data());
+    let mut app = ui.mount_offscreen(move || {
+        PieChart::new(data.clone())
+            .chart_accessibility_label(move |s: &SliceDatum| {
+                text!("{name}", name = segments[s.index])
+            })
+            .a11y_label("Traffic")
+            .size(240.0, 180.0)
+    });
+
+    app.query()
+        .role(Role::GROUP)
+        .label("Traffic")
+        .value("1 series, 3 slices, value: 25 to 45")
+        .assert_exists();
+    let organic = app
+        .query()
+        .role(Role::LABEL)
+        .label("Organic")
+        .value("45")
+        .single();
+    assert!(organic.bounds().width() > 0.0 && organic.bounds().height() > 0.0);
 }

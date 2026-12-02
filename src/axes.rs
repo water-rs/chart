@@ -24,8 +24,25 @@ use waterui_layout::{
 };
 use waterui_text::{Text, font::FontWeight, text};
 
-use crate::axis::{AxisConfig, Tick};
+use crate::axis::{AxisConfig, Tick, TickFormat};
 use crate::data::DataBounds;
+
+/// Axis tick formats propagated from [`ChartAxes`] to the inner chart canvas
+/// for accessible summary and datum value formatting.
+#[derive(Clone)]
+pub(crate) struct ChartAxisFormats {
+    pub x: TickFormat,
+    pub y: TickFormat,
+}
+
+impl Default for ChartAxisFormats {
+    fn default() -> Self {
+        Self {
+            x: TickFormat::Auto,
+            y: TickFormat::Auto,
+        }
+    }
+}
 
 struct AxisAccessibilityBoundary {
     content: AnyView,
@@ -181,11 +198,19 @@ impl<C: View + 'static> View for ChartAxes<C> {
         // Get axis title labels (clone before moving into closure)
         let y_label = y_axis.as_ref().and_then(|axis| axis.axis_label().cloned());
         let x_label = x_axis.as_ref().and_then(|axis| axis.axis_label().cloned());
+        let formats = ChartAxisFormats {
+            x: x_axis
+                .as_ref()
+                .map_or(TickFormat::Auto, |axis| axis.tick_format().clone()),
+            y: y_axis
+                .as_ref()
+                .map_or(TickFormat::Auto, |axis| axis.tick_format().clone()),
+        };
 
         // Chart with padding to make room for axis labels
         let padded_chart = Padding::new(
             EdgeInsets::new(padding.top, padding.bottom, padding.left, padding.right),
-            self.chart,
+            waterui_core::env::with(self.chart, formats),
         );
 
         let y_show_grid = y_axis

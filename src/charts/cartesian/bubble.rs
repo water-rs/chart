@@ -5,7 +5,8 @@ use waterui_core::{Environment, View};
 use waterui_graphics::color::Color;
 
 use crate::charts::canvas::{
-    bubble_bounds, bubble_geometry, interactive_cartesian_signal_canvas, record_bubble,
+    ChartAccessibilitySpec, bubble_bounds, bubble_geometry, format_bubble,
+    interactive_cartesian_signal_canvas, record_bubble, summarize_bubbles,
 };
 use crate::composition::ChartComposition;
 use crate::data::BubblePoint;
@@ -133,6 +134,11 @@ impl<S: Signal<Output = Vec<BubblePoint>> + Clone + 'static> View for BubbleChar
             self.cartesian_selection,
             self.cartesian_viewport,
             self.composition,
+            ChartAccessibilitySpec {
+                kind: "Bubble chart",
+                summarize: |data, formats| summarize_bubbles(data, formats),
+                format_datum: format_bubble,
+            },
         )
     }
 }
