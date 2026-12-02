@@ -225,6 +225,9 @@ fn normalize_angle(angle: f32) -> f32 {
 }
 
 fn angle_in_sweep(angle: f32, start: f32, end: f32) -> bool {
+    if end - start >= TAU - 1e-4 {
+        return true;
+    }
     let angle = normalize_angle(angle);
     let start = normalize_angle(start);
     let end = normalize_angle(end);
@@ -295,12 +298,11 @@ pub fn cartesian_x_from_point<T>(
         return None;
     };
     let normalized_x = ((x - viewport.x) / viewport.width).clamp(0.0, 1.0);
-    Some(
-        geometry
-            .bounds
-            .width()
-            .mul_add(normalized_x, geometry.bounds.min_x),
-    )
+    let span = f64::from(geometry.bounds.max_x) - f64::from(geometry.bounds.min_x);
+    Some(crate::data::clamp_f64_to_f32(span.mul_add(
+        f64::from(normalized_x),
+        f64::from(geometry.bounds.min_x),
+    )))
 }
 
 /// The data-space y under `point`, or under the nearest plot edge when
@@ -322,12 +324,11 @@ pub fn cartesian_y_from_point<T>(
         return None;
     };
     let normalized_y = ((y - viewport.y) / viewport.height).clamp(0.0, 1.0);
-    Some(
-        geometry
-            .bounds
-            .height()
-            .mul_add(-normalized_y, geometry.bounds.max_y),
-    )
+    let span = f64::from(geometry.bounds.max_y) - f64::from(geometry.bounds.min_y);
+    Some(crate::data::clamp_f64_to_f32(span.mul_add(
+        -f64::from(normalized_y),
+        f64::from(geometry.bounds.max_y),
+    )))
 }
 
 /// `start..=end` in ascending order.

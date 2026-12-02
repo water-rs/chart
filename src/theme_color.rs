@@ -154,12 +154,17 @@ impl ResolvedColorScale {
 
     /// Interpolates the scale at `value` within `min..=max`.
     #[must_use]
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "normalized ratio in 0.0..=1.0 narrows cleanly to f32"
+    )]
     pub fn color_at(&self, value: f32, min: f32, max: f32) -> WorkingColor {
-        if self.stops.is_empty() {
+        if self.stops.is_empty() || !value.is_finite() || !min.is_finite() || !max.is_finite() {
             return self.fallback;
         }
-        let t = if max > min {
-            ((value - min) / (max - min)).clamp(0.0, 1.0)
+        let span = f64::from(max) - f64::from(min);
+        let t = if span > 0.0 {
+            ((f64::from(value) - f64::from(min)) / span).clamp(0.0, 1.0) as f32
         } else {
             0.0
         };
