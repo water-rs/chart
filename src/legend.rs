@@ -4,7 +4,7 @@ extern crate alloc;
 
 use alloc::vec::Vec;
 
-use nami::signal::IntoComputed;
+use nami::signal::IntoSignal;
 use waterui_core::{AnyView, Environment, View};
 use waterui_graphics::color::Color;
 use waterui_layout::frame::Frame;
@@ -27,7 +27,7 @@ pub struct LegendItem {
 impl LegendItem {
     /// Creates a new legend item.
     #[must_use]
-    pub fn new(label: impl IntoText, color: impl IntoComputed<Color>) -> Self {
+    pub fn new(label: impl IntoText, color: impl IntoSignal<Color>) -> Self {
         Self {
             label: label.into_text(),
             color: into_color(color),

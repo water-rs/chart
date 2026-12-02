@@ -1,6 +1,6 @@
 //! Candlestick chart component.
 
-use nami::{Binding, Signal, signal::IntoComputed};
+use nami::{Binding, Signal, signal::IntoSignal};
 use waterui_core::{Environment, View};
 use waterui_graphics::color::Color;
 
@@ -49,14 +49,14 @@ impl<S: Signal<Output = Vec<Candle>>> CandlestickChart<S> {
 
     /// Sets the color used for bullish candles.
     #[must_use]
-    pub fn bullish_color(mut self, color: impl IntoComputed<Color>) -> Self {
+    pub fn bullish_color(mut self, color: impl IntoSignal<Color>) -> Self {
         self.bullish_color = into_color(color);
         self
     }
 
     /// Sets the color used for bearish candles.
     #[must_use]
-    pub fn bearish_color(mut self, color: impl IntoComputed<Color>) -> Self {
+    pub fn bearish_color(mut self, color: impl IntoSignal<Color>) -> Self {
         self.bearish_color = into_color(color);
         self
     }

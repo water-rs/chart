@@ -1,6 +1,6 @@
 //! Choropleth chart view component.
 
-use nami::{Binding, Signal, signal::IntoComputed};
+use nami::{Binding, Signal, signal::IntoSignal};
 use waterui_core::{Environment, View};
 use waterui_graphics::color::Color;
 
@@ -51,7 +51,7 @@ impl<S: Signal<Output = ChoroplethData>> ChoroplethChart<S> {
 
     /// Sets the polygon stroke color.
     #[must_use]
-    pub fn stroke_color(mut self, color: impl IntoComputed<Color>) -> Self {
+    pub fn stroke_color(mut self, color: impl IntoSignal<Color>) -> Self {
         self.stroke_color = into_color(color);
         self
     }

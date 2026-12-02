@@ -4,7 +4,7 @@ extern crate alloc;
 
 use alloc::vec::Vec;
 
-use nami::{Computed, SignalExt as _, signal::IntoComputed};
+use nami::{Computed, SignalExt as _, signal::IntoSignal};
 use waterui_core::{AnyView, Dynamic, Environment, View};
 use waterui_graphics::color::Color;
 use waterui_layout::frame::Frame;
@@ -57,7 +57,7 @@ impl TooltipValue {
 
     /// Sets the color indicator.
     #[must_use]
-    pub fn color(mut self, color: impl IntoComputed<Color>) -> Self {
+    pub fn color(mut self, color: impl IntoSignal<Color>) -> Self {
         self.color = Some(into_color(color));
         self
     }
@@ -90,7 +90,7 @@ impl TooltipContent {
         mut self,
         label: impl IntoText,
         value: impl IntoText,
-        color: impl IntoComputed<Color>,
+        color: impl IntoSignal<Color>,
     ) -> Self {
         self.values
             .push(TooltipValue::new(label, value).color(color));
@@ -146,14 +146,14 @@ impl Tooltip {
 
     /// Sets the tooltip fill color.
     #[must_use]
-    pub fn background_color(mut self, color: impl IntoComputed<Color>) -> Self {
+    pub fn background_color(mut self, color: impl IntoSignal<Color>) -> Self {
         self.background = into_color(color);
         self
     }
 
     /// Sets the text color.
     #[must_use]
-    pub fn text_color(mut self, color: impl IntoComputed<Color>) -> Self {
+    pub fn text_color(mut self, color: impl IntoSignal<Color>) -> Self {
         self.text_color = into_color(color);
         self
     }
