@@ -4,7 +4,10 @@ use nami::{Binding, Signal, signal::IntoComputed};
 use waterui_core::{Environment, View};
 use waterui_graphics::color::Color;
 
-use crate::charts::canvas::{choropleth_geometry, interactive_signal_canvas, record_choropleth};
+use crate::charts::canvas::{
+    ChartAccessibilitySpec, choropleth_geometry, format_region_datum, interactive_signal_canvas,
+    record_choropleth, summarize_choropleth,
+};
 use crate::composition::ChartComposition;
 use crate::data::ChoroplethData;
 use crate::interaction::{HitResult, RegionDatum, SelectionBindings};
@@ -100,6 +103,11 @@ impl<S: Signal<Output = ChoroplethData> + Clone + 'static> View for ChoroplethCh
             },
             self.selection,
             self.composition,
+            ChartAccessibilitySpec {
+                kind: "Choropleth chart",
+                summarize: summarize_choropleth,
+                format_datum: format_region_datum,
+            },
         )
     }
 }

@@ -5,7 +5,10 @@ use core::num::NonZeroU32;
 use nami::{Binding, Signal};
 use waterui_core::{Environment, View};
 
-use crate::charts::canvas::{interactive_signal_canvas, radar_geometry, record_radar};
+use crate::charts::canvas::{
+    ChartAccessibilitySpec, format_radar_datum, interactive_signal_canvas, radar_geometry,
+    record_radar, summarize_radar,
+};
 use crate::composition::ChartComposition;
 use crate::data::RadarData;
 use crate::interaction::{HitResult, RadarDatum, SelectionBindings};
@@ -122,6 +125,11 @@ impl<S: Signal<Output = RadarData> + Clone + 'static> View for RadarChart<S> {
             },
             self.selection,
             self.composition,
+            ChartAccessibilitySpec {
+                kind: "Radar chart",
+                summarize: summarize_radar,
+                format_datum: format_radar_datum,
+            },
         )
     }
 }

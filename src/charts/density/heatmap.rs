@@ -3,7 +3,10 @@
 use nami::{Binding, Signal};
 use waterui_core::{Environment, View};
 
-use crate::charts::canvas::{heatmap_geometry, interactive_signal_canvas, record_heatmap};
+use crate::charts::canvas::{
+    ChartAccessibilitySpec, format_grid_datum, heatmap_geometry, interactive_signal_canvas,
+    record_heatmap, summarize_heatmap,
+};
 use crate::composition::ChartComposition;
 use crate::data::{ColorScale, HeatmapData};
 use crate::interaction::{GridDatum, HitResult, SelectionBindings};
@@ -65,6 +68,11 @@ impl<S: Signal<Output = HeatmapData> + Clone + 'static> View for HeatmapChart<S>
             move |cx, frame| record_heatmap(cx, frame, &color_scale),
             self.selection,
             self.composition,
+            ChartAccessibilitySpec {
+                kind: "Heatmap chart",
+                summarize: summarize_heatmap,
+                format_datum: format_grid_datum,
+            },
         )
     }
 }

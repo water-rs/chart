@@ -204,3 +204,46 @@ fn line_chart_scrollable_axes_require_visible_domain(ui: UiBuilder) {
         )
     });
 }
+
+#[waterui::test(theme = hydrolysis_m3::Material3::defaults(), viewport = (320, 320))]
+fn scrollable_labelled_line_chart_clamps_position_without_reactive_loop(ui: UiBuilder) {
+    let data = Binding::new(point_series());
+    let x_position = Binding::new(100.0_f32);
+    let data_for_view = data.clone();
+    let x_position_for_view = x_position.clone();
+
+    let mut app = ui.mount_offscreen(move || {
+        let chart = LineChart::new(data_for_view.clone())
+            .chart_x_visible_domain(6.0)
+            .chart_x_scroll_position(&x_position_for_view)
+            .chart_accessibility_label(|point| waterui::text!("x={x}", x = point.x));
+        scroll_shell(
+            "line-scroll-a11y",
+            chart,
+            scalar_readout("x-pos", x_position_for_view.clone()),
+        )
+    });
+
+    assert_chart_accessibility_ready(&mut app, "line-scroll-a11y");
+    let initial_bounds = DataBounds::from_points(&point_series()).with_padding(0.1);
+    assert_close(
+        x_position.snapshot(),
+        initial_bounds.max_x - 6.0,
+        0.05,
+        "clamped initial scroll position",
+    );
+
+    let shifted = vec![
+        waterui_chart::DataPoint::new(1.0, 2.0),
+        waterui_chart::DataPoint::new(5.0, 8.0),
+    ];
+    let shifted_bounds = DataBounds::from_points(&shifted).with_padding(0.1);
+    data.set(shifted);
+    let _ = app.snapshot();
+    assert_close(
+        x_position.snapshot(),
+        shifted_bounds.min_x,
+        0.05,
+        "clamped shifted scroll position",
+    );
+}

@@ -8,9 +8,9 @@
 extern crate alloc;
 
 use alloc::vec::Vec;
-use core::f32::consts::TAU;
+use core::f32::consts::{FRAC_PI_2, TAU};
 
-use waterui_core::layout::{Point, Rect};
+use waterui_core::layout::{Point, Rect, Size};
 
 use crate::{
     data::DataBounds,
@@ -73,6 +73,36 @@ impl<T> HitTarget<T> {
         self.contains(point)
             .then_some(distance_squared(self.result.anchor.as_point(), point))
     }
+
+    fn bounding_rect(&self) -> Rect {
+        match &self.shape {
+            HitShape::Circle { center, radius } => {
+                let radius = radius.max(0.5);
+                Rect::new(
+                    Point::new(center.x - radius, center.y - radius),
+                    Size::new(radius * 2.0, radius * 2.0),
+                )
+            }
+            HitShape::Rect { rect } => Rect::new(
+                rect.origin(),
+                Size::new(rect.width().max(1.0), rect.height().max(1.0)),
+            ),
+            HitShape::Sector {
+                center,
+                inner_radius,
+                outer_radius,
+                start_angle,
+                end_angle,
+            } => sector_bounding_rect(
+                *center,
+                *inner_radius,
+                *outer_radius,
+                *start_angle,
+                *end_angle,
+            ),
+            HitShape::Polygon { vertices } => polygon_bounding_rect(vertices),
+        }
+    }
 }
 
 /// What a chart answers a pointer position with.
@@ -81,6 +111,8 @@ pub trait HitGeometry<T: Clone>: Clone + 'static {
     fn hit_test(&self, point: Point) -> Option<HitResult<T>>;
     /// The plot area, in the canvas's coordinates.
     fn viewport(&self) -> ChartViewport;
+    /// All hit targets with their resolved results and shapes.
+    fn hit_targets(&self) -> &HitTargets<T>;
 }
 
 #[derive(Debug, Clone)]
@@ -141,6 +173,13 @@ impl<T> HitTargets<T> {
             shape: HitShape::Polygon { vertices },
         });
     }
+
+    /// Iterates every hit target with its screen-space bounding rectangle.
+    pub(super) fn iter(&self) -> impl Iterator<Item = (&HitResult<T>, Rect)> {
+        self.targets
+            .iter()
+            .map(|target| (&target.result, target.bounding_rect()))
+    }
 }
 
 impl<T: Clone + 'static> HitGeometry<T> for HitTargets<T> {
@@ -162,6 +201,10 @@ impl<T: Clone + 'static> HitGeometry<T> for HitTargets<T> {
 
     fn viewport(&self) -> ChartViewport {
         self.viewport
+    }
+
+    fn hit_targets(&self) -> &Self {
+        self
     }
 }
 
@@ -204,6 +247,10 @@ impl<T: Clone + 'static> HitGeometry<T> for CartesianGeometry<T> {
 
     fn viewport(&self) -> ChartViewport {
         self.viewport
+    }
+
+    fn hit_targets(&self) -> &HitTargets<T> {
+        &self.targets
     }
 }
 
@@ -277,6 +324,70 @@ fn polygon_contains(vertices: &[Point], point: Point) -> bool {
         previous = current;
     }
     inside
+}
+
+fn polygon_bounding_rect(vertices: &[Point]) -> Rect {
+    let Some((first, rest)) = vertices.split_first() else {
+        return Rect::new(Point::new(0.0, 0.0), Size::new(1.0, 1.0));
+    };
+    let mut min_x = first.x;
+    let mut max_x = first.x;
+    let mut min_y = first.y;
+    let mut max_y = first.y;
+    for vertex in rest {
+        min_x = min_x.min(vertex.x);
+        max_x = max_x.max(vertex.x);
+        min_y = min_y.min(vertex.y);
+        max_y = max_y.max(vertex.y);
+    }
+    Rect::new(
+        Point::new(min_x, min_y),
+        Size::new((max_x - min_x).max(1.0), (max_y - min_y).max(1.0)),
+    )
+}
+
+fn sector_bounding_rect(
+    center: Point,
+    inner_radius: f32,
+    outer_radius: f32,
+    start_angle: f32,
+    end_angle: f32,
+) -> Rect {
+    let mut min_x = f32::INFINITY;
+    let mut max_x = f32::NEG_INFINITY;
+    let mut min_y = f32::INFINITY;
+    let mut max_y = f32::NEG_INFINITY;
+    let mut include_point = |point: Point| {
+        min_x = min_x.min(point.x);
+        max_x = max_x.max(point.x);
+        min_y = min_y.min(point.y);
+        max_y = max_y.max(point.y);
+    };
+    let polar = |radius: f32, angle: f32| {
+        Point::new(
+            angle.cos().mul_add(radius, center.x),
+            angle.sin().mul_add(radius, center.y),
+        )
+    };
+    for angle in [start_angle, end_angle] {
+        include_point(polar(outer_radius, angle));
+        if inner_radius > 0.0 {
+            include_point(polar(inner_radius, angle));
+        }
+    }
+    if inner_radius <= 0.0 {
+        include_point(center);
+    }
+    for quadrant in 0..4 {
+        let base = f32::from(u8::try_from(quadrant).unwrap_or(0)) * FRAC_PI_2;
+        if angle_in_sweep(base, start_angle, end_angle) {
+            include_point(polar(outer_radius, base));
+        }
+    }
+    Rect::new(
+        Point::new(min_x, min_y),
+        Size::new((max_x - min_x).max(1.0), (max_y - min_y).max(1.0)),
+    )
 }
 
 /// The data-space x under `point`, or under the nearest plot edge when

@@ -8,7 +8,10 @@ use nami::{Binding, Signal, signal::IntoComputed};
 use waterui_core::{Environment, View};
 use waterui_graphics::color::Color;
 
-use crate::charts::canvas::{interactive_signal_canvas, pie_geometry, record_pie};
+use crate::charts::canvas::{
+    ChartAccessibilitySpec, format_slice_datum, interactive_signal_canvas, pie_geometry,
+    record_pie, summarize_pie,
+};
 use crate::composition::ChartComposition;
 use crate::data::DataPoint;
 use crate::interaction::{HitResult, SelectionBindings, SliceDatum};
@@ -92,6 +95,11 @@ impl<S: Signal<Output = Vec<DataPoint>> + Clone + 'static> View for PieChart<S> 
             move |cx, frame| record_pie(cx, frame, &colors, &defaults, inner_radius),
             self.selection,
             self.composition,
+            ChartAccessibilitySpec {
+                kind: "Pie chart",
+                summarize: |data, formats| summarize_pie(data, formats),
+                format_datum: format_slice_datum,
+            },
         )
     }
 }
