@@ -50,7 +50,7 @@ waterui-interaction = { version = "0.5.1", git = "https://github.com/water-rs/wa
 waterui-layout = { version = "0.5.1" }
 waterui-shape = { version = "0.5.1" }
 waterui-text = { version = "0.5.1" }
-nami = "0.13"
+nami = "0.14"
 bytemuck = { version = "1.25", features = ["derive"] }
 num-traits = { version = "0.2", default-features = false }
 tracing = { version = "0.1.44", default-features = false }
@@ -121,9 +121,6 @@ waterui-webview = { git = "https://github.com/water-rs/waterui", branch = "main"
 # are still on nami 0.12; image, particle and svg ride the revisions the
 # framework's own patch table pins. `waterui-chart` itself is the local
 # crate, patched at the top of the table.
-nami = { git = "https://github.com/water-rs/nami", branch = "main" }
-nami-core = { git = "https://github.com/water-rs/nami", branch = "main" }
-nami-derive = { git = "https://github.com/water-rs/nami", branch = "main" }
 waterui-barcode = { git = "https://github.com/water-rs/barcode", branch = "main" }
 waterui-image = { git = "https://github.com/water-rs/image", branch = "main" }
 waterui-map-gpu = { git = "https://github.com/water-rs/map-gpu", branch = "main" }
