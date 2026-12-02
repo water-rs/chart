@@ -484,28 +484,90 @@ impl CartesianViewportBindings {
     }
 
     #[must_use]
+    pub const fn has_external_position(&self) -> bool {
+        self.x_flags.external_position || self.y_flags.external_position
+    }
+
+    #[must_use]
     pub fn resolve_bounds(
-        &self,
         base_bounds: crate::data::DataBounds,
         state: CartesianViewportState,
     ) -> crate::data::DataBounds {
-        let (min_x, max_x) = resolve_axis_window(
+        let (min_x, max_x, _) = resolve_axis_window(
             state.x_visible_length,
             state.x_position,
-            &self.x_position,
             base_bounds.min_x,
             base_bounds.max_x,
             "chart_x_visible_domain(length) requires finite length > 0",
         );
-        let (min_y, max_y) = resolve_axis_window(
+        let (min_y, max_y, _) = resolve_axis_window(
             state.y_visible_length,
             state.y_position,
-            &self.y_position,
             base_bounds.min_y,
             base_bounds.max_y,
             "chart_y_visible_domain(length) requires finite length > 0",
         );
         crate::data::DataBounds::new(min_x, max_x, min_y, max_y)
+    }
+
+    pub fn sync_positions(&self, base_bounds: crate::data::DataBounds) {
+        if self.x_flags.external_position {
+            let (_, _, next_x) = resolve_axis_window(
+                self.x_visible_length.snapshot(),
+                self.x_position.snapshot(),
+                base_bounds.min_x,
+                base_bounds.max_x,
+                "chart_x_visible_domain(length) requires finite length > 0",
+            );
+            if let Some(next_x) = next_x {
+                self.set_x_position(next_x);
+            }
+        }
+        if self.y_flags.external_position {
+            let (_, _, next_y) = resolve_axis_window(
+                self.y_visible_length.snapshot(),
+                self.y_position.snapshot(),
+                base_bounds.min_y,
+                base_bounds.max_y,
+                "chart_y_visible_domain(length) requires finite length > 0",
+            );
+            if let Some(next_y) = next_y {
+                self.set_y_position(next_y);
+            }
+        }
+    }
+
+    pub fn watch_positions(
+        &self,
+        base_bounds: &Computed<crate::data::DataBounds>,
+    ) -> Option<impl core::any::Any> {
+        if !self.has_external_position() {
+            return None;
+        }
+        self.sync_positions(base_bounds.snapshot());
+        let bounds_guard = {
+            let this = self.clone();
+            base_bounds
+                .zip(&self.x_visible_length)
+                .zip(&self.y_visible_length)
+                .watch(move |ctx| {
+                    let ((bounds, _), _) = *ctx.value();
+                    this.sync_positions(bounds);
+                })
+        };
+        let x_guard = self.x_flags.external_position.then(|| {
+            let this = self.clone();
+            let base_bounds = base_bounds.clone();
+            self.x_position
+                .watch(move |_| this.sync_positions(base_bounds.snapshot()))
+        });
+        let y_guard = self.y_flags.external_position.then(|| {
+            let this = self.clone();
+            let base_bounds = base_bounds.clone();
+            self.y_position
+                .watch(move |_| this.sync_positions(base_bounds.snapshot()))
+        });
+        Some((bounds_guard, x_guard, y_guard))
     }
 
     pub fn set_x_position(&self, value: f32) {
@@ -528,24 +590,17 @@ fn f32_binding_needs_update(binding: &Binding<f32>, value: f32) -> bool {
 fn resolve_axis_window(
     requested_length: Option<f32>,
     requested_position: f32,
-    binding: &Binding<f32>,
     base_min: f32,
     base_max: f32,
     invalid_length_message: &'static str,
-) -> (f32, f32) {
+) -> (f32, f32, Option<f32>) {
     let total_length = base_max - base_min;
     if total_length <= 0.0 {
-        if f32_binding_needs_update(binding, base_min) {
-            binding.set(base_min);
-        }
-        return (base_min, base_max);
+        return (base_min, base_max, Some(base_min));
     }
 
     let Some(raw_length) = requested_length else {
-        if f32_binding_needs_update(binding, base_min) {
-            binding.set(base_min);
-        }
-        return (base_min, base_max);
+        return (base_min, base_max, None);
     };
     assert!(
         raw_length.is_finite() && raw_length > 0.0,
@@ -559,10 +614,7 @@ fn resolve_axis_window(
     } else {
         requested_position.clamp(base_min, max_start)
     };
-    if f32_binding_needs_update(binding, start) {
-        binding.set(start);
-    }
-    (start, start + visible_length)
+    (start, start + visible_length, Some(start))
 }
 
 #[derive(Debug, Clone, Default)]

@@ -8,10 +8,12 @@ use waterui_core::{AnyView, Environment, Metadata, View};
 use waterui_layout::background::background;
 use waterui_layout::overlay::Overlay;
 use waterui_layout::stack::zstack;
+use waterui_text::{IntoText, Text};
 
 use crate::interaction::{ChartAnchor, ChartViewport, HitResult, SelectionBindings};
 
 type ChartLayerBuilder<T> = Rc<dyn Fn(ChartProxy<T>) -> AnyView>;
+pub type ChartAccessibilityLabeler<T> = Rc<dyn Fn(&T) -> Text>;
 
 struct ChartLayerAccessibilityBoundary {
     content: AnyView,
@@ -103,6 +105,7 @@ impl<T: Clone + PartialEq + 'static> ChartProxy<T> {
 pub struct ChartComposition<T: Clone + PartialEq + 'static> {
     background: alloc::vec::Vec<ChartLayerBuilder<T>>,
     overlay: alloc::vec::Vec<ChartLayerBuilder<T>>,
+    accessibility_label: Option<ChartAccessibilityLabeler<T>>,
 }
 
 impl<T: Clone + PartialEq + 'static> core::fmt::Debug for ChartComposition<T> {
@@ -110,6 +113,10 @@ impl<T: Clone + PartialEq + 'static> core::fmt::Debug for ChartComposition<T> {
         f.debug_struct("ChartComposition")
             .field("background_layers", &self.background.len())
             .field("overlay_layers", &self.overlay.len())
+            .field(
+                "has_accessibility_label",
+                &self.accessibility_label.is_some(),
+            )
             .finish()
     }
 }
@@ -119,6 +126,7 @@ impl<T: Clone + PartialEq + 'static> Default for ChartComposition<T> {
         Self {
             background: alloc::vec::Vec::new(),
             overlay: alloc::vec::Vec::new(),
+            accessibility_label: None,
         }
     }
 }
@@ -127,6 +135,21 @@ impl<T: Clone + PartialEq + 'static> ChartComposition<T> {
     #[must_use]
     pub const fn is_empty(&self) -> bool {
         self.background.is_empty() && self.overlay.is_empty()
+    }
+
+    #[must_use]
+    pub(crate) fn accessibility_label(&self) -> Option<ChartAccessibilityLabeler<T>> {
+        self.accessibility_label.clone()
+    }
+
+    #[must_use]
+    pub fn with_accessibility_label<L, F>(mut self, label: F) -> Self
+    where
+        L: IntoText,
+        F: Fn(&T) -> L + 'static,
+    {
+        self.accessibility_label = Some(Rc::new(move |datum| label(datum).into_text()));
+        self
     }
 
     #[must_use]
@@ -242,6 +265,17 @@ macro_rules! chart_composition_methods {
                     move |hit| build(hit),
                 ))
             });
+            self
+        }
+
+        /// Labels each mark in the accessibility tree for assistive technologies.
+        #[must_use]
+        pub fn chart_accessibility_label<L, F>(mut self, label: F) -> Self
+        where
+            L: waterui_text::IntoText,
+            F: Fn(&$datum) -> L + 'static,
+        {
+            self.composition = self.composition.with_accessibility_label(label);
             self
         }
     };

@@ -6,7 +6,10 @@ use nami::{Binding, Signal, signal::IntoSignal};
 use waterui_core::{Environment, View};
 use waterui_graphics::color::Color;
 
-use crate::charts::canvas::{gauge_geometry, interactive_signal_canvas, record_gauge};
+use crate::charts::canvas::{
+    ChartAccessibilitySpec, format_slice_datum, gauge_geometry, interactive_signal_canvas,
+    record_gauge, summarize_gauge,
+};
 use crate::composition::ChartComposition;
 use crate::data::GaugeData;
 use crate::interaction::{HitResult, SelectionBindings, SliceDatum};
@@ -152,6 +155,11 @@ impl<S: Signal<Output = GaugeData> + Clone + 'static> View for GaugeChart<S> {
             },
             self.selection,
             self.composition,
+            ChartAccessibilitySpec {
+                kind: "Gauge chart",
+                summarize: summarize_gauge,
+                format_datum: format_slice_datum,
+            },
         )
     }
 }

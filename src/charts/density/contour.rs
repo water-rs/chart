@@ -3,7 +3,10 @@
 use nami::{Binding, Signal};
 use waterui_core::{Environment, View};
 
-use crate::charts::canvas::{contour_geometry, interactive_signal_canvas, record_contour};
+use crate::charts::canvas::{
+    ChartAccessibilitySpec, contour_geometry, format_grid_datum, interactive_signal_canvas,
+    record_contour, summarize_contour,
+};
 use crate::composition::ChartComposition;
 use crate::data::{ColorScale, ContourData};
 use crate::interaction::{GridDatum, HitResult, SelectionBindings};
@@ -79,6 +82,11 @@ impl<S: Signal<Output = ContourData> + Clone + 'static> View for ContourChart<S>
             move |cx, frame| record_contour(cx, frame, &color_scale, line_width),
             self.selection,
             self.composition,
+            ChartAccessibilitySpec {
+                kind: "Contour chart",
+                summarize: summarize_contour,
+                format_datum: format_grid_datum,
+            },
         )
     }
 }

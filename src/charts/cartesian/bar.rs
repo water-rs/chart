@@ -9,7 +9,8 @@ use waterui_core::{Environment, View};
 use waterui_graphics::color::Color;
 
 use crate::charts::canvas::{
-    bar_bounds, bar_geometry, interactive_cartesian_signal_canvas, record_bar,
+    ChartAccessibilitySpec, bar_bounds, bar_geometry, format_point,
+    interactive_cartesian_signal_canvas, record_bar, summarize_points,
 };
 use crate::composition::ChartComposition;
 use crate::data::DataPoint;
@@ -83,6 +84,11 @@ impl<S: Signal<Output = Vec<DataPoint>> + Clone + 'static> View for BarChart<S> 
             self.cartesian_selection,
             self.cartesian_viewport,
             self.composition,
+            ChartAccessibilitySpec {
+                kind: "Bar chart",
+                summarize: |data, formats| summarize_points(data, formats),
+                format_datum: format_point,
+            },
         )
     }
 }

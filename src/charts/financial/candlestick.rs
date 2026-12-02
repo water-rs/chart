@@ -5,8 +5,8 @@ use waterui_core::{Environment, View};
 use waterui_graphics::color::Color;
 
 use crate::charts::canvas::{
-    candlestick_bounds, candlestick_geometry, interactive_cartesian_signal_canvas,
-    record_candlestick,
+    ChartAccessibilitySpec, candlestick_bounds, candlestick_geometry, format_candle,
+    interactive_cartesian_signal_canvas, record_candlestick, summarize_candles,
 };
 use crate::composition::ChartComposition;
 use crate::data::Candle;
@@ -90,6 +90,11 @@ impl<S: Signal<Output = Vec<Candle>> + Clone + 'static> View for CandlestickChar
             self.cartesian_selection,
             self.cartesian_viewport,
             self.composition,
+            ChartAccessibilitySpec {
+                kind: "Candlestick chart",
+                summarize: |data, formats| summarize_candles(data, formats),
+                format_datum: format_candle,
+            },
         )
     }
 }

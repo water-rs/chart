@@ -9,7 +9,8 @@ use waterui_core::{Environment, View};
 use waterui_graphics::color::Color;
 
 use crate::charts::canvas::{
-    interactive_cartesian_signal_canvas, point_bounds, point_geometry, record_line,
+    ChartAccessibilitySpec, format_point, interactive_cartesian_signal_canvas, point_bounds,
+    point_geometry, record_line, summarize_points,
 };
 use crate::composition::ChartComposition;
 use crate::data::DataPoint;
@@ -122,6 +123,11 @@ impl<S: Signal<Output = Vec<DataPoint>> + Clone + 'static> View for LineChart<S>
             self.cartesian_selection,
             self.cartesian_viewport,
             self.composition,
+            ChartAccessibilitySpec {
+                kind: "Line chart",
+                summarize: |data, formats| summarize_points(data, formats),
+                format_datum: format_point,
+            },
         )
     }
 }
