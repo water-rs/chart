@@ -1835,7 +1835,7 @@ dependencies = [
 [[package]]
 name = "hydrolysis-m3"
 version = "0.3.1"
-source = "git+https://github.com/water-rs/hydrolysis-m3?branch=deps%2Fnami-0-14#1aae50e26252124442c2b358cbeaa36bcc36a69a"
+source = "git+https://github.com/water-rs/hydrolysis-m3?branch=main#3ab06e369f33ab17362808a3c9474cf3cd8fa0d5"
 dependencies = [
  "executor-core",
  "hydrolysis-style",
@@ -6995,7 +6995,7 @@ source = "git+https://github.com/water-rs/waterui?branch=main#cbe93aefb23dc45f20
 [[patch.unused]]
 name = "waterui-map-gpu"
 version = "0.3.0"
-source = "git+https://github.com/water-rs/map-gpu?branch=main#f87d492576ffacb89084f3bb44e41c56a3f136d9"
+source = "git+https://github.com/water-rs/map-gpu?branch=main#c9758d91d18a2934a8e6feec927f2f47ceabc202"
 
 [[patch.unused]]
 name = "waterui-math"
@@ -7010,7 +7010,7 @@ source = "git+https://github.com/water-rs/waterui?branch=main#cbe93aefb23dc45f20
 [[patch.unused]]
 name = "waterui-particle"
 version = "0.2.0"
-source = "git+https://github.com/water-rs/particle?branch=main#6e04fafa5334adf96e57eab7852fb03e79a49b55"
+source = "git+https://github.com/water-rs/particle?branch=main#5300d3ad7f374bc1ef5fd981f4a449cddb06fbdc"
 
 [[patch.unused]]
 name = "waterui-video"
