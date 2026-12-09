@@ -14,7 +14,7 @@ use waterui_chart::{
     AreaData, AreaDatum, AreaSeries, BubblePoint, Candle, ChartAnchor, DataBounds, DataPoint,
     DepthData, DepthDatum, DepthLevel, DepthSide, HitResult, SliceDatum, candle_epoch,
 };
-use waterui_testing::{OffscreenApp, Role, RuntimeDriver, Selector, SemanticApp};
+use waterui_testing::{OffscreenApp, OffscreenSession, Role, Selector, SemanticApp};
 
 pub const VIEWPORT_WIDTH: u32 = 320;
 pub const VIEWPORT_HEIGHT: u32 = 360;
@@ -173,7 +173,7 @@ pub fn image_selector(name: &str) -> Selector {
 /// The existence half of readiness, callable from either session kind.
 /// Semantic mounts carry no layout, so the non-zero-bounds assertion lives
 /// on the rendered variant below.
-pub fn assert_chart_semantic_ready<R: RuntimeDriver>(
+pub fn assert_chart_semantic_ready<R: OffscreenSession>(
     app: &mut SemanticApp<R>,
     name: &str,
 ) -> String {
