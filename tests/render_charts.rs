@@ -1,15 +1,12 @@
-//! Renders every chart through the Hydrolysis backend and writes the frames
-//! out to be looked at.
+//! Renders every chart through the Hydrolysis backend.
 //!
 //! What a chart's geometry has to be is asserted by the semantic tests and by
-//! the unit tests next to the geometry; these tests export what the canvas
-//! draws from it, so the drawing is judged as pictures. The frames land under
-//! `CARGO_TARGET_TMPDIR`, in `chart-render/`.
+//! the unit tests next to the geometry; these tests exercise offscreen canvas
+//! rendering and reactive updates.
 
 mod support;
 
 use core::time::Duration;
-use std::path::PathBuf;
 
 use waterui::animation::Animation;
 use waterui::graphics::color::Srgb;
@@ -31,12 +28,6 @@ use support::{
 
 const BACKDROP: Srgb = Srgb::new(0.07, 0.08, 0.10);
 
-fn output(name: &str) -> PathBuf {
-    let directory = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("chart-render");
-    std::fs::create_dir_all(&directory).expect("the output directory must be creatable");
-    directory.join(format!("{name}.png"))
-}
-
 fn mount<V: View + 'static>(chart: impl Fn() -> V + 'static) -> OffscreenApp {
     test_ui()
         .viewport(360, 260)
@@ -48,17 +39,9 @@ fn mount<V: View + 'static>(chart: impl Fn() -> V + 'static) -> OffscreenApp {
         })
 }
 
-fn export(app: &mut OffscreenApp, name: &str) {
-    let captured = app.capture_snapshot("render_charts", name, "00_rendered");
-    captured
-        .snapshot()
-        .save_png(output(name))
-        .expect("the frame must be written");
-}
-
-fn render<V: View + 'static>(name: &str, chart: impl Fn() -> V + 'static) {
+fn render<V: View + 'static>(_name: &str, chart: impl Fn() -> V + 'static) {
     let mut app = mount(chart);
-    export(&mut app, name);
+    let _ = app.snapshot();
 }
 
 #[test]
@@ -274,22 +257,17 @@ fn a_spring_animated_data_change_visibly_springs() {
         }
     });
     let y_before = first_bar_top_y(&app.snapshot());
-    export(&mut app, "transition-1-before");
 
     data.set(vec![DataPoint::new(0.0, 60.0), DataPoint::new(1.0, 100.0)]);
     let mut min_top_y = y_before;
-    for step in 0..30 {
+    for _step in 0..30 {
         app.pump_for(Duration::from_millis(20));
         let top_y = first_bar_top_y(&app.snapshot());
         min_top_y = min_top_y.min(top_y);
-        if step == 5 {
-            export(&mut app, "transition-2-midway");
-        }
     }
 
     app.pump_for(Duration::from_millis(2000));
     let y_settled = first_bar_top_y(&app.snapshot());
-    export(&mut app, "transition-3-settled");
 
     assert!(
         y_settled + 20 < y_before,

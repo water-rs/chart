@@ -72,13 +72,10 @@ waterui = "0.5.2"
 # and testing harness ask for.
 waterui-chart = { path = "." }
 
-xcb = { git = "https://github.com/rust-x-bindings/rust-xcb", rev = "ae3b2cd080e78173223038ccbebdc644eaf4a9ad" }
-# The framework the crate builds against: water-rs/waterui on
-# `dev`, with the exact commit recorded in `Cargo.lock`. It carries the Canvas
-# API (`waterui_graphics::canvas`, water-rs/waterui#4054) the charts draw
-# through. Every `waterui-*` crate in the graph must resolve to this one commit — a registry
-# `waterui-core` beside the facade's own path dependencies gives two `View`
-# traits in one graph.
+# The framework the crate builds against: water-rs/waterui on `main`, with the
+# exact commit recorded in `Cargo.lock`. Every `waterui-*` crate in the graph
+# must resolve to this one commit — a registry `waterui-core` beside the
+# facade's own path dependencies gives two `View` traits in one graph.
 waterui = { git = "https://github.com/water-rs/waterui", branch = "main" }
 waterui-accessibility = { git = "https://github.com/water-rs/waterui", branch = "main" }
 waterui-assets = { git = "https://github.com/water-rs/waterui", branch = "main" }
@@ -90,18 +87,14 @@ waterui-capture = { git = "https://github.com/water-rs/waterui", branch = "main"
 waterui-color = { git = "https://github.com/water-rs/waterui", branch = "main" }
 waterui-controls = { git = "https://github.com/water-rs/waterui", branch = "main" }
 waterui-core = { git = "https://github.com/water-rs/waterui", branch = "main" }
-waterui-dylib = { git = "https://github.com/water-rs/waterui", branch = "main" }
 waterui-form = { git = "https://github.com/water-rs/waterui", branch = "main" }
 waterui-graphics = { git = "https://github.com/water-rs/waterui", branch = "main" }
 waterui-icon = { git = "https://github.com/water-rs/waterui", branch = "main" }
-waterui-inspector-protocol = { git = "https://github.com/water-rs/waterui", branch = "main" }
 waterui-interaction = { git = "https://github.com/water-rs/waterui", branch = "main" }
 waterui-internal = { git = "https://github.com/water-rs/waterui", branch = "main" }
 waterui-layout = { git = "https://github.com/water-rs/waterui", branch = "main" }
 waterui-locale = { git = "https://github.com/water-rs/waterui", branch = "main" }
 waterui-macros = { git = "https://github.com/water-rs/waterui", branch = "main" }
-waterui-map = { git = "https://github.com/water-rs/waterui", branch = "main" }
-waterui-media = { git = "https://github.com/water-rs/waterui", branch = "main" }
 waterui-navigation = { git = "https://github.com/water-rs/waterui", branch = "main" }
 waterui-preview-protocol = { git = "https://github.com/water-rs/waterui", branch = "main" }
 waterui-resources = { git = "https://github.com/water-rs/waterui", branch = "main" }
@@ -111,36 +104,21 @@ waterui-structural-transition = { git = "https://github.com/water-rs/waterui", b
 waterui-testing = { git = "https://github.com/water-rs/waterui", branch = "main" }
 waterui-text = { git = "https://github.com/water-rs/waterui", branch = "main" }
 waterui-url = { git = "https://github.com/water-rs/waterui", branch = "main" }
-waterui-video = { git = "https://github.com/water-rs/waterui", branch = "main" }
 waterui-watcher-set = { git = "https://github.com/water-rs/waterui", branch = "main" }
-waterui-webview = { git = "https://github.com/water-rs/waterui", branch = "main" }
 
-# Extracted component crates. The ones moving to nami 0.13 alongside this
-# crate (barcode, map-gpu, math, video-gpu) ride their own
-# `feat/nami-0.13` branches, since the revisions the framework's table names
-# are still on nami 0.12; image, particle and svg ride the revisions the
-# framework's own patch table pins. `waterui-chart` itself is the local
-# crate, patched at the top of the table.
-waterui-barcode = { git = "https://github.com/water-rs/barcode", branch = "main" }
-waterui-image = { git = "https://github.com/water-rs/image", branch = "main" }
-waterui-map-gpu = { git = "https://github.com/water-rs/map-gpu", branch = "main" }
-waterui-math = { git = "https://github.com/water-rs/math", branch = "main" }
-waterui-particle = { git = "https://github.com/water-rs/particle", branch = "main" }
+# Extracted component crates pulled by `waterui`'s default features.
+# `waterui-chart` itself is the local crate, patched at the top of the table.
 waterui-svg = { git = "https://github.com/water-rs/svg", branch = "main" }
-waterui-video-gpu = { git = "https://github.com/water-rs/video-gpu", branch = "main" }
 
-# The mounted test graph's backend pair from the sources the framework's
-# own patch table names: `hydrolysis` lives in-tree at `backends/hydrolysis`
-# (water-rs/waterui#1428), so it resolves from the same framework commit
-# as every `waterui-*` crate; its Material 3 theme is still external and
-# follows its `dev`, as the framework's does.
+# The mounted test graph's backend pair: `hydrolysis` lives in-tree at
+# `backends/hydrolysis` (water-rs/waterui#1428), so it resolves from the same
+# framework commit as every `waterui-*` crate; its Material 3 theme follows `main`.
 hydrolysis = { git = "https://github.com/water-rs/waterui", branch = "main" }
 hydrolysis-style = { git = "https://github.com/water-rs/waterui", branch = "main" }
 hydrolysis-m3 = { git = "https://github.com/water-rs/hydrolysis-m3", branch = "main" }
 
 # suiteki 0.1.1 on crates.io implements nami-core 0.3's `Signal`; suiteki's
-# `dev` implements 0.5's (water-rs/suiteki#29), the source the framework's own
-# patch table names. Drop once a release carries it.
+# `main` implements 0.6's. Drop once a release carries it.
 suiteki = { git = "https://github.com/water-rs/suiteki", branch = "main" }
 
 # The Cherenkov engine family, now in-tree: the engine moved into
@@ -152,56 +130,23 @@ suiteki = { git = "https://github.com/water-rs/suiteki", branch = "main" }
 cherenkov = { git = "https://github.com/water-rs/waterui", branch = "main" }
 cherenkov-cpu = { git = "https://github.com/water-rs/waterui", branch = "main" }
 cherenkov-gpu = { git = "https://github.com/water-rs/waterui", branch = "main" }
+cherenkov-record = { git = "https://github.com/water-rs/waterui", branch = "main" }
 filtrate = { git = "https://github.com/water-rs/waterui", branch = "main" }
 filtrate-core = { git = "https://github.com/water-rs/waterui", branch = "main" }
 filtrate-derive = { git = "https://github.com/water-rs/waterui", branch = "main" }
 
-# Every waterkit crate the codec graph shares types across rides the same
-# commit — a registry `waterkit-core` beside the patched `waterkit-codec` gives
-# two decoder types. The source is waterkit's `dev`, the one the framework's
-# own patch table names; `Cargo.lock` records the exact commit.
-waterkit-audio = { git = "https://github.com/water-rs/waterkit", branch = "main" }
+# Every waterkit crate the test graph uses rides `main`; `Cargo.lock` records
+# the exact commit.
 waterkit-build = { git = "https://github.com/water-rs/waterkit", branch = "main" }
-waterkit-camera = { git = "https://github.com/water-rs/waterkit", branch = "main" }
 waterkit-clipboard = { git = "https://github.com/water-rs/waterkit", branch = "main" }
-waterkit-codec = { git = "https://github.com/water-rs/waterkit", branch = "main" }
 waterkit-core = { git = "https://github.com/water-rs/waterkit", branch = "main" }
+waterkit-deeplink = { git = "https://github.com/water-rs/waterkit", branch = "main" }
 waterkit-dialog = { git = "https://github.com/water-rs/waterkit", branch = "main" }
 waterkit-fs = { git = "https://github.com/water-rs/waterkit", branch = "main" }
-waterkit-haptic = { git = "https://github.com/water-rs/waterkit", branch = "main" }
-waterkit-location = { git = "https://github.com/water-rs/waterkit", branch = "main" }
-waterkit-permission = { git = "https://github.com/water-rs/waterkit", branch = "main" }
-waterkit-screen = { git = "https://github.com/water-rs/waterkit", branch = "main" }
-waterkit-video = { git = "https://github.com/water-rs/waterkit", branch = "main" }
-waterkit-video-container = { git = "https://github.com/water-rs/waterkit", branch = "main" }
-waterkit-video-core = { git = "https://github.com/water-rs/waterkit", branch = "main" }
-waterkit-video-player = { git = "https://github.com/water-rs/waterkit", branch = "main" }
-waterkit-video-streaming = { git = "https://github.com/water-rs/waterkit", branch = "main" }
 
-# The shader toolchain cherenkov-gpu builds its shaders with; the published
-# release predates the wgpu branch below (it lacks `workgroup_memory_sizes` on
-# `PassthroughShaderEntryPoint`), so it follows the framework's own source.
 shaderloom = { git = "https://github.com/water-rs/shaderloom", branch = "main" }
 
-# Mirrored from the in-tree cherenkov workspace patch (water-rs/cherenkov#229,
-# carried into water-rs/waterui).
-# wgpu 30.0.1's Metal backend reads the address of the kCGColorSpace* globals
-# instead of their value and crashes in CGColorSpaceCreateWithName whenever a
-# surface negotiates Extended Display P3 or BT.2100 (gfx-rs/wgpu#10175, fixed on
-# trunk, not yet released for v30). The branch also carries the passthrough
-# threadgroup-memory metadata and moves wgpu-hal to glow 0.18, as the framework's
-# own patch table does; drop these entries once a wgpu-hal release ships them.
-naga = { git = "https://github.com/water-rs/wgpu", branch = "fix/metal-shared-memory-v30" }
-naga-types = { git = "https://github.com/water-rs/wgpu", branch = "fix/metal-shared-memory-v30" }
-wgpu = { git = "https://github.com/water-rs/wgpu", branch = "fix/metal-shared-memory-v30" }
-wgpu-core = { git = "https://github.com/water-rs/wgpu", branch = "fix/metal-shared-memory-v30" }
-wgpu-core-deps-apple = { git = "https://github.com/water-rs/wgpu", branch = "fix/metal-shared-memory-v30" }
-wgpu-core-deps-emscripten = { git = "https://github.com/water-rs/wgpu", branch = "fix/metal-shared-memory-v30" }
-wgpu-core-deps-windows-linux-android = { git = "https://github.com/water-rs/wgpu", branch = "fix/metal-shared-memory-v30" }
-wgpu-hal = { git = "https://github.com/water-rs/wgpu", branch = "fix/metal-shared-memory-v30" }
-wgpu-naga-bridge = { git = "https://github.com/water-rs/wgpu", branch = "fix/metal-shared-memory-v30" }
-wgpu-types = { git = "https://github.com/water-rs/wgpu", branch = "fix/metal-shared-memory-v30" }
-# wgpu-external-frame hands wgpu-hal's GLES textures to its own glow context, so
-# it must link the glow 0.18 the branch above carries; its crates.io 0.4.0 links
-# 0.17 (water-rs/wgpu-external-frame#43). Drop it with the wgpu entries.
+# wgpu-external-frame's crates.io 0.4.0 predates opt-in `gles`, per-target
+# backend features, and crates.io wgpu 30.0.2 alignment. Drop once a release
+# carries them.
 wgpu-external-frame = { git = "https://github.com/water-rs/wgpu-external-frame", branch = "main" }

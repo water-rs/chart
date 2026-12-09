@@ -173,10 +173,10 @@ jobs:
     needs: bump
     uses: water-rs/.github/.github/workflows/visual-gallery.yml@main
     with:
+      backend: hydrolysis
+      platform: linux
+      path: examples/chart
       artifact-name: waterui-chart-gallery
-      packages: -p waterui-chart
-      gpu-features: --all-features
-      nextest-args: --test render_charts
 
   result:
     # The single check the `main` ruleset requires: it passes when every

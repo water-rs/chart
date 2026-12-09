@@ -12,10 +12,10 @@ use waterui::theme::color::{
 };
 use waterui_chart::{
     ArcAngles, AreaChart, AreaData, AreaSeries, AxisConfig, BarChart, BubbleChart, BubblePoint,
-    Candle, CandlestickChart, ChartExt, ContourChart, ContourData, DataBounds, DataPoint,
-    DepthChart, DepthData, DepthLevel, GaugeChart, GaugeData, GaugeRadii, GaugeRegion,
-    HeatmapChart, HeatmapData, LineChart, PieChart, RadarChart, RadarData, RadarSeries,
-    ScatterChart,
+    Candle, CandlestickChart, ChartExt, ChoroplethChart, ChoroplethData, ContourChart, ContourData,
+    DataBounds, DataPoint, DepthChart, DepthData, DepthLevel, GaugeChart, GaugeData, GaugeRadii,
+    GaugeRegion, GeoPolygon, HeatmapChart, HeatmapData, LineChart, PieChart, RadarChart, RadarData,
+    RadarSeries, ScatterChart,
 };
 
 /// Chart types available in this demo.
@@ -148,7 +148,7 @@ fn chart_layers(mode: &Binding<ChartMode>) -> impl View {
 }
 
 /// Demo view - demonstrates different chart types
-#[preview]
+#[preview(width = 620, height = 920)]
 pub fn demo() -> impl View {
     let mode = binding(ChartMode::default());
 
@@ -168,7 +168,7 @@ pub fn demo() -> impl View {
     ))
 }
 
-#[preview]
+#[preview(width = 440, height = 380)]
 fn bar_chart_preview() -> impl View {
     let bar_points = vec![
         DataPoint::new(0.0, 65.0),
@@ -188,7 +188,7 @@ fn bar_chart_preview() -> impl View {
         .size(350.0, 280.0)
 }
 
-#[preview]
+#[preview(width = 440, height = 380)]
 fn line_chart_preview() -> impl View {
     let line_points = vec![
         DataPoint::new(0.0, 10.0),
@@ -209,7 +209,7 @@ fn line_chart_preview() -> impl View {
         .size(350.0, 280.0)
 }
 
-#[preview]
+#[preview(width = 380, height = 380)]
 fn pie_chart_preview() -> impl View {
     let pie_points = vec![
         DataPoint::new(0.0, 35.0),
@@ -222,7 +222,7 @@ fn pie_chart_preview() -> impl View {
     PieChart::new(pie_data).donut(0.5).size(300.0, 300.0)
 }
 
-#[preview]
+#[preview(width = 440, height = 380)]
 fn scatter_chart_preview() -> impl View {
     let scatter_points = vec![
         DataPoint::new(1.0, 2.5),
@@ -245,7 +245,7 @@ fn scatter_chart_preview() -> impl View {
         .size(350.0, 280.0)
 }
 
-#[preview]
+#[preview(width = 440, height = 380)]
 fn candlestick_chart_preview() -> impl View {
     let candle_data = vec![
         Candle::new(0.0, 100.0, 110.0, 95.0, 105.0, 1000.0), // Bullish
@@ -262,7 +262,7 @@ fn candlestick_chart_preview() -> impl View {
         .size(350.0, 280.0)
 }
 
-#[preview]
+#[preview(width = 440, height = 380)]
 fn depth_chart_preview() -> impl View {
     let depth_data = DepthData::new(
         vec![
@@ -287,7 +287,7 @@ fn depth_chart_preview() -> impl View {
         .size(350.0, 280.0)
 }
 
-#[preview]
+#[preview(width = 380, height = 380)]
 fn heatmap_chart_preview() -> impl View {
     let rows = 8;
     let cols = 8;
@@ -304,7 +304,7 @@ fn heatmap_chart_preview() -> impl View {
     HeatmapChart::new(heatmap).size(300.0, 300.0)
 }
 
-#[preview]
+#[preview(width = 440, height = 400)]
 fn scatter_stress_preview() -> impl View {
     let point_count = 10_000;
     let mut points = Vec::with_capacity(point_count);
@@ -332,7 +332,7 @@ fn scatter_stress_preview() -> impl View {
     ))
 }
 
-#[preview]
+#[preview(width = 440, height = 400)]
 fn line_stress_preview() -> impl View {
     let point_count = 1_000;
     let mut points = Vec::with_capacity(point_count);
@@ -359,7 +359,7 @@ fn line_stress_preview() -> impl View {
     ))
 }
 
-#[preview]
+#[preview(width = 380, height = 400)]
 fn heatmap_stress_preview() -> impl View {
     let rows = 100;
     let cols = 100;
@@ -390,7 +390,7 @@ fn heatmap_stress_preview() -> impl View {
     ))
 }
 
-#[preview]
+#[preview(width = 440, height = 420)]
 fn contour_chart_preview() -> impl View {
     let rows = 50;
     let cols = 50;
@@ -413,7 +413,7 @@ fn contour_chart_preview() -> impl View {
         .size(350.0, 350.0)
 }
 
-#[preview]
+#[preview(width = 440, height = 420)]
 fn radar_chart_preview() -> impl View {
     let radar_data = RadarData::new(6)
         .labels(vec!["Speed", "Power", "Range", "Defense", "Magic", "Luck"])
@@ -429,7 +429,7 @@ fn radar_chart_preview() -> impl View {
         .size(350.0, 350.0)
 }
 
-#[preview]
+#[preview(width = 460, height = 420)]
 fn bubble_chart_preview() -> impl View {
     let bubble_data = vec![
         BubblePoint::new(14.0, 1.4, 100.0).color(Error),
@@ -449,7 +449,7 @@ fn bubble_chart_preview() -> impl View {
         .size(400.0, 350.0)
 }
 
-#[preview]
+#[preview(width = 460, height = 420)]
 fn area_chart_preview() -> impl View {
     let area_data = AreaData::new(vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0])
         .series(AreaSeries::new("Products", vec![30.0, 45.0, 35.0, 50.0, 60.0, 55.0]).color(Accent))
@@ -464,7 +464,7 @@ fn area_chart_preview() -> impl View {
     AreaChart::new(areas).size(400.0, 350.0)
 }
 
-#[preview]
+#[preview(width = 380, height = 380)]
 fn gauge_chart_preview() -> impl View {
     let gauge_data = GaugeData::new(72.0, 0.0, 100.0)
         .region(GaugeRegion::new(30.0, Accent))
@@ -478,6 +478,24 @@ fn gauge_chart_preview() -> impl View {
         .background_color(SurfaceVariant)
         .needle_color(Foreground)
         .size(300.0, 300.0)
+}
+
+#[preview(width = 380, height = 380)]
+fn choropleth_chart_preview() -> impl View {
+    let square = |id: u32, value: f32, x: f32, y: f32| {
+        GeoPolygon::new(
+            id,
+            value,
+            vec![[x, y], [x + 1.0, y], [x + 1.0, y + 1.0], [x, y + 1.0]],
+        )
+    };
+    let regions = vec![
+        square(0, 12.0, 0.0, 0.0),
+        square(1, 48.0, 1.0, 0.0),
+        square(2, 80.0, 0.0, 1.0),
+        GeoPolygon::new(3, 95.0, vec![[1.0, 1.0], [2.0, 1.0], [1.5, 2.0]]),
+    ];
+    ChoroplethChart::new(binding(ChoroplethData::new(regions).range(0.0, 100.0))).size(300.0, 300.0)
 }
 
 pub fn app(env: Environment) -> App<impl Windows> {
@@ -521,13 +539,9 @@ mod tests {
             "chart demo mode controls should render"
         );
         let bar = app.snapshot();
-        bar.save_png("/tmp/waterui_chart_bar.png")
-            .expect("save bar snapshot");
 
         app.query().label("Pie").tap();
         let pie = app.snapshot();
-        pie.save_png("/tmp/waterui_chart_pie.png")
-            .expect("save pie snapshot");
         assert!(
             pie.rgba8() != bar.rgba8(),
             "Bug 1: tapping Pie must switch the rendered chart (a node-owned canvas \
@@ -537,9 +551,6 @@ mod tests {
         // A different-size chart: the surrounding spacers must reflow without a flash.
         app.query().label("Gauge").tap();
         let gauge = app.snapshot();
-        gauge
-            .save_png("/tmp/waterui_chart_gauge.png")
-            .expect("save gauge snapshot");
         assert!(
             gauge.rgba8() != pie.rgba8(),
             "Bug 1/2: switching to Gauge must render the new chart and reflow the layout"
