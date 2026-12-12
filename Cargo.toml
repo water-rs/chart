@@ -3,9 +3,9 @@ members = ["examples/chart"]
 resolver = "2"
 
 [workspace.dependencies]
-hydrolysis-m3 = "0.3.1"
-waterui-testing = "0.5.1"
-waterui = "0.5.2"
+hydrolysis-m3 = ">=0.3.1, <0.7"
+waterui-testing = ">=0.5.1, <0.7"
+waterui = ">=0.5.2, <0.7"
 
 [package]
 name = "waterui-chart"
@@ -41,28 +41,28 @@ multiple_crate_versions = "allow"
 default = []
 
 [dependencies]
-waterui-accessibility = { version = "0.5.1", git = "https://github.com/water-rs/waterui", branch = "main" }
-waterui-animation = { version = "0.5.1", git = "https://github.com/water-rs/waterui", branch = "main" }
-waterui-core = { version = "0.5.1" }
-waterui-signal = { version = "0.5.1", git = "https://github.com/water-rs/waterui", branch = "main" }
-waterui-graphics = { version = "0.5.1", default-features = false }
-waterui-interaction = { version = "0.5.1", git = "https://github.com/water-rs/waterui", branch = "main" }
-waterui-layout = { version = "0.5.1" }
-waterui-shape = { version = "0.5.1" }
-waterui-text = { version = "0.5.1" }
+waterui-accessibility = { version = ">=0.5.1, <0.7", git = "https://github.com/water-rs/waterui", branch = "main" }
+waterui-animation = { version = ">=0.5.1, <0.7", git = "https://github.com/water-rs/waterui", branch = "main" }
+waterui-core = { version = ">=0.5.1, <0.7" }
+waterui-signal = { version = ">=0.5.1, <0.7", git = "https://github.com/water-rs/waterui", branch = "main" }
+waterui-graphics = { version = ">=0.5.1, <0.7", default-features = false }
+waterui-interaction = { version = ">=0.5.1, <0.7", git = "https://github.com/water-rs/waterui", branch = "main" }
+waterui-layout = { version = ">=0.5.1, <0.7" }
+waterui-shape = { version = ">=0.5.1, <0.7" }
+waterui-text = { version = ">=0.5.1, <0.7" }
 nami = "0.14"
 bytemuck = { version = "1.25", features = ["derive"] }
 num-traits = { version = "0.2", default-features = false }
 tracing = { version = "0.1.44", default-features = false }
 
 [dev-dependencies]
-hydrolysis-m3 = "0.3.1"
-waterui-testing = "0.5.1"
+hydrolysis-m3 = ">=0.3.1, <0.7"
+waterui-testing = ">=0.5.1, <0.7"
 
 # The mounted end-to-end tests exercise the facade and its testing harness;
 # the `[patch.crates-io]` table below resolves them to the pinned framework
 # revision.
-waterui = "0.5.2"
+waterui = ">=0.5.2, <0.7"
 
 # Third-party forks the framework itself patches; a registry dependency does
 # not carry its own patch table, so the ones this graph resolves are repeated
